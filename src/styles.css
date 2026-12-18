@@ -1,0 +1,260 @@
+@import "tailwindcss";
+
+:root {
+  --halo-bg: #f8fafc;
+  --halo-surface: #ffffff;
+  --halo-surface-subtle: #f1f5f9;
+  --halo-surface-hover: #e8eef7;
+  --halo-border: #e2e8f0;
+  --halo-border-strong: #cbd5e1;
+
+  --halo-text: #0f172a;
+  --halo-text-secondary: #334155;
+  --halo-muted: #64748b;
+
+  /* Halo signature slate-indigo & royal cobalt accent */
+  --halo-accent: #1d4ed8;
+  --halo-accent-hover: #1e40af;
+  --halo-accent-bright: #0b87fd;
+  --halo-accent-soft: rgba(29, 78, 216, 0.1);
+  --halo-accent-ring: rgba(29, 78, 216, 0.28);
+
+  --halo-indigo: #4f46e5;
+  --halo-indigo-soft: rgba(79, 70, 229, 0.11);
+  --halo-emerald: #059669;
+  --halo-emerald-soft: rgba(5, 150, 105, 0.12);
+  --halo-amber: #d97706;
+  --halo-amber-soft: rgba(217, 119, 6, 0.12);
+  --halo-rose: #e11d48;
+  --halo-rose-soft: rgba(225, 29, 72, 0.11);
+}
+
+:root[data-theme='dark'] {
+  --halo-bg: #0b1120;
+  --halo-surface: #111827;
+  --halo-surface-subtle: #172133;
+  --halo-surface-hover: #1e2a40;
+  --halo-border: #1e293b;
+  --halo-border-strong: #334155;
+
+  --halo-text: #f1f5f9;
+  --halo-text-secondary: #cbd5e1;
+  --halo-muted: #94a3b8;
+
+  --halo-accent: #3b82f6;
+  --halo-accent-hover: #60a5fa;
+  --halo-accent-bright: #38bdf8;
+  --halo-accent-soft: rgba(59, 130, 246, 0.16);
+  --halo-accent-ring: rgba(59, 130, 246, 0.35);
+
+  --halo-indigo: #818cf8;
+  --halo-indigo-soft: rgba(129, 140, 248, 0.16);
+  --halo-emerald: #34d399;
+  --halo-emerald-soft: rgba(52, 211, 153, 0.15);
+  --halo-amber: #fbbf24;
+  --halo-amber-soft: rgba(251, 191, 36, 0.15);
+  --halo-rose: #fb7185;
+  --halo-rose-soft: rgba(251, 113, 133, 0.15);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--halo-bg);
+  color: var(--halo-text);
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    'Noto Sans SC',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family:
+    'JetBrains Mono',
+    'Fira Code',
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    monospace;
+}
+
+/* Rendered Markdown prose */
+.halo-prose {
+  line-height: 1.78;
+  font-size: 0.95rem;
+  color: inherit;
+  word-break: break-word;
+}
+
+.halo-prose h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 1.4rem 0 0.75rem;
+  letter-spacing: -0.02em;
+}
+
+.halo-prose h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 1.35rem 0 0.65rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--halo-border);
+}
+
+.halo-prose h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+  margin: 1.1rem 0 0.45rem;
+}
+
+.halo-prose h4 {
+  font-size: 0.98rem;
+  font-weight: 600;
+  margin: 0.9rem 0 0.35rem;
+}
+
+.halo-prose p {
+  margin: 0.7rem 0;
+}
+
+.halo-prose ul,
+.halo-prose ol {
+  margin: 0.7rem 0;
+  padding-left: 1.45rem;
+}
+
+.halo-prose ul {
+  list-style-type: disc;
+}
+
+.halo-prose ol {
+  list-style-type: decimal;
+}
+
+.halo-prose li {
+  margin: 0.3rem 0;
+}
+
+.halo-prose blockquote {
+  margin: 1rem 0;
+  padding: 0.65rem 1rem;
+  border-left: 3px solid var(--halo-accent);
+  background: var(--halo-accent-soft);
+  border-radius: 0 0.5rem 0.5rem 0;
+  font-style: normal;
+}
+
+.halo-prose pre {
+  margin: 1rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.625rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.halo-prose code:not(pre code) {
+  padding: 0.14rem 0.38rem;
+  border-radius: 0.35rem;
+  background: var(--halo-surface-subtle);
+  border: 1px solid var(--halo-border);
+  font-size: 0.85em;
+}
+
+.halo-prose a {
+  color: var(--halo-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.halo-prose hr {
+  border: none;
+  border-top: 1px solid var(--halo-border);
+  margin: 1.25rem 0;
+}
+
+.halo-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+
+.halo-prose th,
+.halo-prose td {
+  border: 1px solid var(--halo-border);
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+}
+
+.halo-prose th {
+  background: var(--halo-surface-subtle);
+  font-weight: 600;
+}
+
+.halo-prose .halo-task-item {
+  list-style: none;
+  margin-left: -1.1rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.halo-prose .halo-task-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--halo-border-strong);
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+.halo-prose .halo-task-box.checked {
+  background: var(--halo-accent);
+  border-color: var(--halo-accent);
+  color: #ffffff;
+}
+
+/* Subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--halo-border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--halo-muted);
+}

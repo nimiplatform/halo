@@ -1,6 +1,0 @@
-@import "tailwindcss";
-@import "@halo-dev/design-tokens/tailwind.css";
-@import "@halo-dev/design-tokens/base.css";
-
-@plugin "@tailwindcss/forms";
-@plugin "@formkit/themes/tailwindcss";
