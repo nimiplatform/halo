@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@import "@halo-dev/design-tokens/tailwind.css";
+@import "@halo-dev/design-tokens/base.css";
+
+@plugin "@tailwindcss/forms";
+@plugin "@formkit/themes/tailwindcss";
+
+/*
+ * Reka locks body pointer events while a modal surface is open, which also
+ * blocks floating layers mounted on body (such as plugin panels). The modal
+ * overlay already covers the page, so keep it as the background hit target
+ * while letting body-level floating layers receive pointer events.
+ */
+body:has(
+  .modal-layer[data-state="open"],
+  .drawer-overlay[data-state="open"],
+  .dialog-overlay[data-state="open"]
+) {
+  pointer-events: auto !important;
+}

@@ -1,0 +1,292 @@
+<script setup lang="ts">
+import { type ContentWrapper } from "@halo-dev/api-client";
+import {
+  IconInformation,
+  Toast,
+  VLoading,
+  VScrollArea,
+  VTooltipComponent,
+} from "@halo-dev/components";
+import { useQuery } from "@tanstack/vue-query";
+import { useLocalStorage } from "@vueuse/core";
+import DOMPurify from "dompurify";
+import { visualDomDiff } from "visual-dom-diff";
+import { computed, toRefs, useTemplateRef } from "vue";
+import { SNAPSHOT_DIFF_QUERY_KEY } from "./query-keys";
+
+const props = withDefaults(
+  defineProps<{
+    cacheKey: string;
+    name: string;
+    snapshotNames?: string[];
+    getApi: (snapshotName: string) => Promise<ContentWrapper>;
+  }>(),
+  {
+    snapshotNames: () => [],
+  }
+);
+
+const { name, snapshotNames, cacheKey } = toRefs(props);
+
+const { data: snapshot, isLoading } = useQuery({
+  queryKey: SNAPSHOT_DIFF_QUERY_KEY(cacheKey, name, snapshotNames),
+  queryFn: async () => {
+    if (snapshotNames.value?.length !== 2) {
+      throw new Error("Please select two snapshots to compare");
+    }
+
+    const newSnapshot = await props.getApi(snapshotNames.value[0]);
+
+    const oldSnapshot = await props.getApi(snapshotNames.value[1]);
+
+    return {
+      old: oldSnapshot,
+      new: newSnapshot,
+    };
+  },
+  onError(err) {
+    if (err instanceof Error) {
+      Toast.error(err.message);
+    }
+  },
+  enabled: computed(() => !!name.value && !!snapshotNames.value?.length),
+});
+
+// Sanitized content for old snapshot
+const sanitizedOldContent = computed(() => {
+  return DOMPurify.sanitize(snapshot.value?.old.content || "");
+});
+
+// Sanitized content for new snapshot
+const sanitizedNewContent = computed(() => {
+  return DOMPurify.sanitize(snapshot.value?.new.content || "");
+});
+
+const diffContent = computed(() => {
+  if (!snapshot.value) {
+    return null;
+  }
+  const oldContent = document.createElement("div");
+  // Sanitize HTML before setting innerHTML to prevent XSS
+  oldContent.innerHTML = sanitizedOldContent.value;
+  const newContent = document.createElement("div");
+  // Sanitize HTML before setting innerHTML to prevent XSS
+  newContent.innerHTML = sanitizedNewContent.value;
+
+  const diffDocument = visualDomDiff(oldContent, newContent, {
+    skipModified: true,
+  });
+
+  const diffNode = document.createElement("div");
+  diffNode.append(diffDocument.cloneNode(true));
+
+  const html = diffNode.innerHTML;
+  // Sanitize the final diff HTML as well
+  const sanitizedHtml = DOMPurify.sanitize(html);
+
+  oldContent.remove();
+  newContent.remove();
+  diffNode.remove();
+
+  return sanitizedHtml;
+});
+
+const onlyDiff = useLocalStorage("snapshot-diff-only-diff", false);
+const enableSyncScroll = useLocalStorage("snapshot-diff-sync-scroll", true);
+
+interface ScrollAreaInstance {
+  viewport?: HTMLElement;
+}
+
+const oldScrollRef = useTemplateRef<ScrollAreaInstance>("oldScrollRef");
+const newScrollRef = useTemplateRef<ScrollAreaInstance>("newScrollRef");
+const diffScrollRef = useTemplateRef<ScrollAreaInstance>("diffScrollRef");
+
+let isSyncing = false;
+
+const syncScroll = (
+  sourceRef: typeof oldScrollRef,
+  targetRefs: (typeof oldScrollRef)[]
+) => {
+  if (isSyncing || !enableSyncScroll.value || onlyDiff.value) return;
+
+  const sourceViewport = sourceRef.value?.viewport;
+  if (!sourceViewport) return;
+  const scrollTop = sourceViewport.scrollTop;
+  const scrollHeight = sourceViewport.scrollHeight;
+  const clientHeight = sourceViewport.clientHeight;
+
+  if (scrollHeight <= clientHeight) return;
+
+  const scrollPercentage = scrollTop / (scrollHeight - clientHeight);
+
+  isSyncing = true;
+
+  targetRefs.forEach((targetRef) => {
+    const targetViewport = targetRef.value?.viewport;
+    if (!targetViewport) return;
+    const targetScrollHeight = targetViewport.scrollHeight;
+    const targetClientHeight = targetViewport.clientHeight;
+
+    if (targetScrollHeight <= targetClientHeight) return;
+
+    const targetScrollTop =
+      scrollPercentage * (targetScrollHeight - targetClientHeight);
+    targetViewport.scrollTop = targetScrollTop;
+  });
+
+  setTimeout(() => {
+    isSyncing = false;
+  }, 10);
+};
+
+const handleOldScroll = () => {
+  const targets = onlyDiff.value
+    ? [diffScrollRef]
+    : [newScrollRef, diffScrollRef];
+  syncScroll(oldScrollRef, targets);
+};
+
+const handleNewScroll = () => {
+  const targets = onlyDiff.value
+    ? [diffScrollRef]
+    : [oldScrollRef, diffScrollRef];
+  syncScroll(newScrollRef, targets);
+};
+
+const handleDiffScroll = () => {
+  const targets = onlyDiff.value ? [] : [oldScrollRef, newScrollRef];
+  syncScroll(diffScrollRef, targets);
+};
+</script>
+<template>
+  <div class="flex h-full flex-col">
+    <div class="flex flex-none items-center justify-between border-b px-4 py-3">
+      <div class="font-semibold">
+        {{ $t("core.snapshots.diff_mode.title") }}
+      </div>
+      <div class="flex items-center gap-4">
+        <FormKit
+          v-model="onlyDiff"
+          type="checkbox"
+          :label="$t('core.snapshots.diff_mode.show_diff_only')"
+        ></FormKit>
+        <FormKit
+          v-model="enableSyncScroll"
+          type="checkbox"
+          :label="$t('core.snapshots.diff_mode.sync_scroll')"
+          :disabled="onlyDiff"
+        ></FormKit>
+      </div>
+    </div>
+
+    <div v-if="snapshotNames?.length !== 2" class="flex justify-center py-10">
+      <span class="text-foreground-muted">
+        {{ $t("core.snapshots.diff_mode.select_two_tip") }}
+      </span>
+    </div>
+
+    <VLoading v-else-if="isLoading" />
+
+    <div
+      v-else
+      class="grid h-full min-h-0 flex-1 shrink grid-cols-1 divide-x"
+      :class="{
+        'grid-cols-1': onlyDiff,
+        'md:grid-cols-3!': !onlyDiff,
+      }"
+    >
+      <VScrollArea
+        v-if="!onlyDiff"
+        ref="oldScrollRef"
+        class="h-full w-full"
+        @scroll="handleOldScroll"
+      >
+        <div class="bg-surface sticky top-0 border-b px-4 py-3">
+          {{ $t("core.snapshots.diff_mode.old_version") }}
+        </div>
+        <div
+          class="snapshot-content halo-content"
+          v-html="sanitizedOldContent"
+        ></div>
+      </VScrollArea>
+      <VScrollArea
+        v-if="!onlyDiff"
+        ref="newScrollRef"
+        class="h-full w-full"
+        @scroll="handleNewScroll"
+      >
+        <div class="bg-surface sticky top-0 border-b px-4 py-3">
+          {{ $t("core.snapshots.diff_mode.new_version") }}
+        </div>
+        <div
+          class="snapshot-content halo-content"
+          v-html="sanitizedNewContent"
+        ></div>
+      </VScrollArea>
+      <VScrollArea
+        ref="diffScrollRef"
+        class="h-full w-full"
+        @scroll="handleDiffScroll"
+      >
+        <div
+          class="bg-surface sticky top-0 flex items-center gap-2 border-b px-4 py-3"
+        >
+          <span>{{ $t("core.snapshots.diff_mode.diff") }}</span>
+          <VTooltipComponent theme="dropdown" :triggers="['hover']">
+            <IconInformation class="size-4" />
+            <template #popper>
+              <div class="w-52 p-2">
+                <ul class="flex flex-col gap-2">
+                  <li class="bg-danger-soft rounded-sm px-2 py-1 line-through">
+                    {{ $t("core.snapshots.diff_mode.legend.removed") }}
+                  </li>
+                  <li class="bg-success-soft rounded-sm px-2 py-1">
+                    {{ $t("core.snapshots.diff_mode.legend.added") }}
+                  </li>
+                  <li class="bg-info-soft rounded-sm px-2 py-1">
+                    {{ $t("core.snapshots.diff_mode.legend.modified") }}
+                  </li>
+                </ul>
+              </div>
+            </template>
+          </VTooltipComponent>
+        </div>
+        <div class="snapshot-content halo-content" v-html="diffContent"></div>
+      </VScrollArea>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+::v-deep(.snapshot-content) {
+  height: 100%;
+  width: 100%;
+  padding: 1rem;
+
+  .vdd-removed {
+    background-color: color-mix(
+      in oklab,
+      var(--ui-color-danger) 12%,
+      transparent
+    );
+    text-decoration: line-through;
+  }
+
+  .vdd-added {
+    background-color: color-mix(
+      in oklab,
+      var(--ui-color-success) 12%,
+      transparent
+    );
+  }
+
+  .vdd-modified {
+    background-color: color-mix(
+      in oklab,
+      var(--ui-color-info) 12%,
+      transparent
+    );
+  }
+}
+</style>

@@ -1,0 +1,255 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildCopilotMessages,
+  COPILOT_SLOT_ID,
+} from '../../src/nimi/copilot.js';
+import type { HaloPostView, HaloSiteSummaryView } from '../../src/nimi/halo-api.js';
+import { mountHaloOverlayApp } from '../../src/overlay/app.js';
+
+function makeSampleSiteSummary(): HaloSiteSummaryView {
+  return {
+    isSetup: true,
+    authenticated: true,
+    siteTitle: 'Field Notes Journal',
+    locale: 'en',
+    postCounts: {
+      total: 2,
+      published: 1,
+      draft: 1,
+      scheduled: 0,
+    },
+    stats: {
+      posts: 2,
+      categories: 2,
+      tags: 3,
+      visits: 42,
+      comments: 3,
+      upvotes: 7,
+    },
+    categories: [
+      { name: 'cat-engineering', displayName: 'Engineering', slug: 'engineering', postCount: 1 },
+      { name: 'cat-essays', displayName: 'Essays', slug: 'essays', postCount: 1 },
+    ],
+    tags: [
+      { name: 'tag-local-first', displayName: 'Local-First', slug: 'local-first', postCount: 1 },
+      { name: 'tag-java', displayName: 'Java 21', slug: 'java-21', postCount: 1 },
+      { name: 'tag-writing', displayName: 'Writing', slug: 'writing', postCount: 1 },
+    ],
+  };
+}
+
+function makeSamplePosts(): HaloPostView[] {
+  return [
+    {
+      name: 'post-draft-architecture',
+      title: 'Designing Embedded Local-First Publishing Workflows',
+      slug: 'designing-embedded-local-first-publishing-workflows',
+      publishPhase: 'DRAFT',
+      published: false,
+      visible: 'PUBLIC',
+      pinned: false,
+      excerpt: 'Notes on combining Spring WebFlux and embedded H2 on desktop.',
+      categories: ['cat-engineering'],
+      tags: ['tag-local-first', 'tag-java'],
+      categoryNames: ['Engineering'],
+      tagNames: ['Local-First', 'Java 21'],
+      permalink: '/archives/designing-embedded-local-first-publishing-workflows',
+      publishTime: null,
+      creationTimestamp: '2026-12-19T12:00:00Z',
+    },
+    {
+      name: 'post-welcome',
+      title: 'Hello Halo',
+      slug: 'hello-halo',
+      publishPhase: 'PUBLISHED',
+      published: true,
+      visible: 'PUBLIC',
+      pinned: true,
+      excerpt: 'Welcome to Field Notes Journal.',
+      categories: ['cat-essays'],
+      tags: ['tag-writing'],
+      categoryNames: ['Essays'],
+      tagNames: ['Writing'],
+      permalink: '/archives/hello-halo',
+      publishTime: '2026-12-18T08:00:00Z',
+      creationTimestamp: '2026-12-18T08:00:00Z',
+    },
+  ];
+}
+
+describe('Halo Publishing Copilot & floating overlay', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('grounds outline-draft, seo-metadata, and editorial-review prompts in live Halo taxonomy and enforces no-auto-publish guardrail', () => {
+    const summary = makeSampleSiteSummary();
+    const posts = makeSamplePosts();
+    const draftPost = posts[0]!;
+
+    const draftMessages = buildCopilotMessages({
+      mode: 'outline-draft',
+      siteSummary: summary,
+      selectedPost: null,
+      recentPosts: posts,
+      categories: summary.categories,
+      tags: summary.tags,
+      userPrompt: 'Write an outline about migrating a blog to local-first publishing.',
+    });
+    const draftSystem = draftMessages[0]?.text ?? '';
+    expect(draftSystem).toContain('Field Notes Journal');
+    expect(draftSystem).toContain('Engineering (engineering)');
+    expect(draftSystem).toContain('Local-First (local-first)');
+    expect(draftSystem).toContain('Designing Embedded Local-First Publishing Workflows');
+    expect(draftSystem).toContain('Never claim to publish or auto-publish anything publicly');
+
+    const seoMessages = buildCopilotMessages({
+      mode: 'seo-metadata',
+      siteSummary: summary,
+      selectedPost: draftPost,
+      selectedPostBody: '<p>Spring WebFlux and H2 R2DBC keep drafts responsive on desktop.</p>',
+      recentPosts: posts,
+    });
+    const seoSystem = seoMessages[0]?.text ?? '';
+    expect(seoSystem).toContain('Designing Embedded Local-First Publishing Workflows');
+    expect(seoSystem).toContain('Spring WebFlux and H2 R2DBC keep drafts responsive on desktop.');
+    expect(seoSystem).toContain('SEO metadata');
+
+    const reviewMessages = buildCopilotMessages({
+      mode: 'editorial-review',
+      siteSummary: summary,
+      selectedPost: draftPost,
+      selectedPostBody: '# Intro\nEmbedded databases remove external server friction.',
+      recentPosts: posts,
+    });
+    expect(reviewMessages[0]?.text).toContain('editorial review');
+    expect(reviewMessages[0]?.text).toContain('Embedded databases remove external server friction.');
+  });
+
+  it('mounts non-intrusive floating drawer (Alt+H), streams copilot output grounded in live Halo posts, and respects passive nimi-shell lifecycle', async () => {
+    const mount = document.createElement('div');
+    mount.id = 'app';
+    const shell = document.createElement('nimi-shell');
+    shell.setAttribute('app-id', 'io.github.nimiplatform.halo');
+    document.body.append(mount, shell);
+
+    const summary = makeSampleSiteSummary();
+    const posts = makeSamplePosts();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/nimi-halo/site-snapshot')) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            isSetup: true,
+            authenticated: true,
+            authenticatedScope: 'console',
+            workDir: '/tmp/halo-work',
+            siteSummary: summary,
+            posts,
+            categories: summary.categories,
+            tags: summary.tags,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (url.includes('/api/nimi-halo/post-content')) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            name: 'post-draft-architecture',
+            raw: '# Embedded Halo\nDraft content stored in H2.',
+            content: '<h1>Embedded Halo</h1><p>Draft content stored in H2.</p>',
+            rawType: 'markdown',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const streamDeltas = [
+      '## Suggested Outline\n',
+      '- Category: Engineering · Tags: Local-First, Java 21\n',
+      '- Draft section ready to copy into Halo Console.',
+    ];
+    const requireRuntimeMock = vi.fn(async (args: { slotId?: string }) => {
+      expect(args.slotId).toBe(COPILOT_SLOT_ID);
+      const scopeController = new AbortController();
+      return {
+        ok: true as const,
+        scope: {
+          signal: scopeController.signal,
+          client: {
+            ai: {
+              text: {
+                streamTurn: async () => ({
+                  cancel: async () => undefined,
+                  async *[Symbol.asyncIterator]() {
+                    for (const text of streamDeltas) {
+                      yield { type: 'delta' as const, text };
+                    }
+                    yield { type: 'completed' as const };
+                  },
+                }),
+              },
+            },
+          },
+        },
+      };
+    });
+
+    const controller = mountHaloOverlayApp(mount, {
+      skipIframeBoot: true,
+      fetchImpl: fetchMock,
+      requireRuntime: requireRuntimeMock as unknown as NonNullable<Parameters<typeof mountHaloOverlayApp>[1]>['requireRuntime'],
+    });
+
+    // Empty <nimi-shell> sibling must remain untouched outside #app.
+    expect(shell.childElementCount).toBe(0);
+
+    // Open via Alt+H keyboard shortcut.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', altKey: true }));
+    await vi.waitFor(() => {
+      const drawer = mount.querySelector('[data-testid="nimi-halo-copilot-drawer"]');
+      expect(drawer?.classList.contains('is-open')).toBe(true);
+    });
+    await vi.waitFor(() => {
+      const ctx = mount.querySelector('[data-testid="nimi-halo-site-context"]')?.textContent ?? '';
+      expect(ctx).toContain('Field Notes Journal');
+      expect(ctx).toContain('2 posts (1 drafts)');
+    });
+
+    // Select the live draft post and switch to SEO & Tags mode.
+    const postSelect = mount.querySelector<HTMLSelectElement>('[data-testid="nimi-halo-post-select"]');
+    expect(postSelect).toBeTruthy();
+    if (postSelect) {
+      postSelect.value = 'post-draft-architecture';
+      postSelect.dispatchEvent(new Event('change'));
+    }
+
+    const seoChip = mount.querySelector<HTMLButtonElement>('[data-testid="nimi-halo-mode-seo-metadata"]');
+    seoChip?.click();
+    expect(controller.getMode()).toBe('seo-metadata');
+
+    // Run Publishing Copilot and confirm streamed output appears in scrollable output box.
+    const runBtn = mount.querySelector<HTMLButtonElement>('[data-testid="nimi-halo-run-btn"]');
+    runBtn?.click();
+
+    await vi.waitFor(() => {
+      expect(controller.getOutputText()).toContain('Suggested Outline');
+    });
+    const outputEl = mount.querySelector('[data-testid="nimi-halo-output"]');
+    expect(outputEl?.textContent).toContain('Engineering');
+
+    // Explicit revocation clears transient AI prose.
+    shell.dispatchEvent(new CustomEvent('nimi:revoked'));
+    expect(controller.getOutputText()).toBe('');
+
+    // Close via Escape.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(mount.querySelector('[data-testid="nimi-halo-copilot-drawer"]')?.classList.contains('is-open')).toBe(false);
+
+    controller.destroy();
+  });
+});

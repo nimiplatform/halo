@@ -1,0 +1,45 @@
+.halo-rich-text-editor {
+  .ProseMirror-noderangeselection,
+  .no-selection {
+    *::selection {
+      background-color: transparent;
+      color: inherit;
+    }
+
+    * {
+      caret-color: transparent;
+    }
+  }
+
+  .ProseMirror-selectednoderange,
+  .range-fake-selection {
+    isolation: isolate;
+    position: relative;
+
+    &::after {
+      content: " ";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: Highlight;
+      pointer-events: none;
+      z-index: -1;
+      caret-color: transparent;
+    }
+
+    &.column {
+      &::after {
+        border-radius: var(--ui-radius-sm);
+      }
+    }
+  }
+
+  [data-node-view-wrapper].ProseMirror-selectednoderange,
+  [data-node-view-wrapper].range-fake-selection {
+    outline: 2px solid var(--ui-color-ring);
+    box-shadow: 0 0 0 3px
+      color-mix(in oklab, var(--ui-color-ring) 14%, transparent);
+  }
+}

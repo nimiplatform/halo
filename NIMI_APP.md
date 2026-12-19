@@ -1,39 +1,43 @@
-# Halo — Digital Garden & Headless Blog CMS Studio
+# Halo
 
-Halo is a local-first bilingual Chinese and English digital garden and headless blog CMS studio inspired by Halo 2. Write and preview Markdown posts with rich frontmatter, publish short-form Moments, organize static pages and navigation menus, preview your site across three built-in visual themes, export standalone HTML/Markdown/JSON bundles, and invoke an optional **AI Writing & SEO Studio** on demand.
+Halo is a local-first publishing and blogging CMS desktop application powered by the real embedded upstream Halo engine (Java 21 Spring WebFlux, embedded H2 R2DBC database, and Vue 3 Console & User Center). Author and manage posts, single pages, categories, tags, navigation menus, attachments, comments, and themes locally on your machine, and invoke an optional **Publishing Copilot** on demand.
 
 ## First Steps
 
-1. **Start publishing right away** — Halo opens with a preloaded bilingual digital garden containing 4 blog posts, 4 Moments, 3 static pages (About, Links, Now), 3 categories, and 6 tags. No sign-in, Java server, database, or Docker container is required to write, organize, preview, or export.
-2. **Compose in Posts Studio** — Open any article or create a new post to edit Markdown with toolbar shortcuts, live rendered preview, accurate Chinese/English word count and reading time, and a frontmatter inspector for URL slug, cover gradient or image URL, categories, tags, excerpt, pinned flag, and publication status (**Draft**, **Published**, or **Archived**).
-3. **Share quick thoughts in Moments** — Switch to **Moments** to post micro-updates with moods, hashtags, and lightweight link, image-card, or code snippet attachments, or send any Moment directly into the AI Studio to expand into a full blog article.
-4. **Organize Pages & Navigation Menus** — Edit static pages (About, Links, Now, or custom pages) and reorder your site's top navigation menu tree.
-5. **Preview themes and export anywhere** — Switch between **Earth Classic**, **Sakura Editorial**, and **Terminal Mono** inside **Theme & Live Preview**, inspect rendered posts, moments, and static pages at desktop, tablet, or mobile widths, and export a standalone Static HTML site, a Markdown frontmatter bundle, or a Halo JSON backup (with full JSON and Markdown import).
+1. **Complete initial site setup** — On first launch, Halo starts its local Java 21 Spring WebFlux server on a private loopback address (`127.0.0.1`) and opens the Halo Setup page inside the window. Choose your site title, language, and local administrator account.
+2. **Write and organize in Halo Console** — Sign into Halo Console (`/console`) to draft and publish articles with Halo's rich-text and Markdown editors, manage categories, tags, single pages, menus, attachments, and preview your site with the built-in Earth theme or additional Halo themes.
+3. **Open Publishing Copilot when needed** — Click the floating **Publishing Copilot** button in the lower-right corner (or press `Alt+H`) whenever you want grounded drafting, SEO, or editorial assistance without cluttering Halo Console.
 
-## Optional AI Writing & SEO Studio (Nimi Runtime)
+## Optional Publishing Copilot (Nimi Runtime)
 
-Click **AI Studio** in the top toolbar whenever you want on-demand writing assistance powered by your connected Nimi PC (`content_studio` text generation slot):
+Publishing Copilot connects on demand to your configured Nimi Runtime `editor` text-generation slot (`text.generate`):
 
-- **Draft Full Blog Post** — Provide a topic brief (or load the built-in sample prompt) to draft a complete article with title, SEO slug, excerpt, categories, tags, and structured Markdown, then click **Save & Open Post** to add it to your catalog and open it in Posts Studio.
-- **Expand Moment into Article** — Pick any existing Moment from your timeline and turn it into a structured, publish-ready blog post.
+- **Outline & Draft** — Generate structured blog outlines and opening Markdown drafts grounded in your live Halo site title, existing articles, categories, and tags.
+- **SEO & Tags** — Produce SEO title options, clean URL slugs, meta excerpts, and recommended categories/tags matched to your live Halo taxonomy.
+- **Editorial Review** — Review any selected Halo draft or published post for clarity, structure, flow, and concrete revisions.
 
-If Nimi is disconnected or the `content_studio` slot is not configured yet, invoking AI opens Nimi Center to guide setup while preserving all local posts, moments, pages, menus, and settings.
+All AI suggestions remain advisory drafts inside the Publishing Copilot drawer until you review and copy them into Halo Console. Nothing is ever auto-published publicly. If Nimi is disconnected or the `editor` slot is not configured yet, invoking the copilot opens Nimi Center while leaving your Halo Console session untouched.
 
-## Cross-App Articles Integration
+## Cross-App CMS Integration
 
-When connected to Nimi Runtime, Halo passively provides the local integration `io.github.nimiplatform.halo.articles.v1` with operations `articles.list` (query posts and counts) and `articles.create_draft` (create a new draft post in your local Halo workspace) for approved Nimi Apps.
+When connected to Nimi Runtime, Halo passively provides the read-only local integration `io.github.nimiplatform.halo.cms.v1` for approved Nimi Apps:
 
-## Data & Privacy
+- `cms.list_posts` — Query live local Halo posts (title, slug, publish phase, excerpt, categories, tags, and permalink) with optional filters.
+- `cms.get_site_summary` — Read site title, setup status, post/category/tag counts, and taxonomy overview without exposing any credentials, cookies, or account details.
 
-- All posts, moments, pages, navigation menus, categories, tags, and studio preferences are stored locally in your browser's `localStorage` on this device.
-- Halo makes no direct third-party network calls and collects no telemetry.
-- Only the brief or selected Moment you explicitly submit inside **AI Content Studio** is sent to your configured Nimi Runtime model slot.
-- Export portable **Static HTML**, **Markdown**, or **Halo JSON** archives at any time.
+## Configuration & Data Handling
+
+- **Local embedded database & workspace** — All Halo data stays inside the Nimi-assigned Electron `userData` profile under `halo-work/`:
+  - `halo-work/db/halo-next.mv.db` — Embedded H2 R2DBC database holding posts, content revision snapshots, pages, categories, tags, menus, comments, settings, and local Halo user accounts/sessions (machine-local, not isolated per Nimi account).
+  - `halo-work/attachments/`, `themes/`, `plugins/`, `indices/`, `keys/`, `logs/` — Uploaded media files, installed themes and plugins, Apache Lucene search indices, local RSA login keypair, temporary files, and rotating server logs.
+- **Loopback-only server** — The embedded Halo server binds strictly to `127.0.0.1` on an ephemeral port and shuts down cleanly when you close Halo.
+- **Privacy** — Halo makes no background publisher telemetry calls. Only the live post metadata, taxonomy, and prompt you explicitly submit inside **Publishing Copilot** are sent to your configured Nimi Runtime model slot.
 
 ## Limitations
 
-- This standalone local-first edition runs completely in the browser without requiring a Java/Spring Boot backend, external SQL database, or plugin runtime.
-- Exporting Static HTML, Markdown, or JSON creates local portable files for hosting on static site hosts or migrating into a self-hosted Halo server; live multi-user comments and server-side dynamic plugins are not hosted locally.
+- Requires a Java 21 runtime (`JAVA_HOME` or system JDK 21) to run the embedded upstream Halo Spring Boot engine.
+- Because the embedded server listens strictly on `127.0.0.1`, your Halo site is accessible only on this device unless you export or deploy it to an external Halo host.
+- Installing remote themes or plugins from external marketplaces inside Halo Console is optional and initiated only by your own actions inside Halo.
 
 ## Help & Upstream Project
 

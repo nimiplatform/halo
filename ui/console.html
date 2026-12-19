@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+  <head>
+    <!-- Must stay the first stylesheet in the document: it fixes the cascade
+         layer order so plugin layers can never register ahead of the host. -->
+    <style id="halo-css-layers">
+      @layer properties, theme, base, halo-plugins, components, utilities;
+    </style>
+    <meta charset="UTF-8" />
+    <meta content="IE=edge" http-equiv="X-UA-Compatible" />
+    <meta content="webkit" name="renderer" />
+    <meta
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+      name="viewport"
+    />
+    <meta content="noindex,nofollow" name="robots" />
+    <title></title>
+    <link href="/ui-assets/favicon.ico" rel="shortcut icon" type="image/x-icon" />
+    <link href="/ui-assets/favicon.ico" rel="icon" type="image/x-icon" />
+    <meta name="msapplication-TileColor" content="#da532c" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#eff4f9" />
+    <!-- halo-ui-theme -->
+    <style>
+      body {
+        height: 100%;
+        background-color: var(--ui-color-background, #eff4f9);
+      }
+
+      #loader {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        margin: auto;
+        border: solid 3px var(--ui-color-border, #e5e7eb);
+        border-top-color: var(--ui-color-foreground, #111827);
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        animation: spin 0.6s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>
+      <strong>
+        We're sorry but halo console client doesn't work properly without JavaScript enabled. Please enable it to
+        continue.
+      </strong>
+    </noscript>
+    <div id="app">
+      <div id="loader"></div>
+    </div>
+    <script src="/console-src/main.ts" type="module"></script>
+  </body>
+</html>

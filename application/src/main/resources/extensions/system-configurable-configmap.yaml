@@ -1,0 +1,89 @@
+apiVersion: v1alpha1
+kind: "ConfigMap"
+metadata:
+  name: system-default
+data:
+  user: |
+    {
+      "allowRegistration": false,
+      "mustVerifyEmailOnRegistration": false,
+      "incompleteUserPolicy": "off",
+      "defaultRole": "guest"
+    }
+  attachment: |
+    {
+      "console": {
+        "policyName": "default-policy"
+      },
+      "uc": {
+        "policyName": "default-policy"
+      },
+      "avatar": {
+        "policyName": "default-policy"
+      }
+    }
+  theme: |
+    {
+      "active": "theme-earth"
+    }
+  uiTheme: |
+    {
+      "console": {
+        "appearance": "light",
+        "lightTheme": "default",
+        "darkTheme": "default",
+        "allowUserAppearance": true,
+        "allowUserTheme": true
+      },
+      "uc": {
+        "appearance": "light",
+        "lightTheme": "default",
+        "darkTheme": "default",
+        "allowUserAppearance": true,
+        "allowUserTheme": true
+      }
+    }
+  routeRules: |
+    {
+      "categories": "categories",
+      "archives": "archives",
+      "post": "/archives/{slug}",
+      "tags": "tags"
+    }
+  codeInjection: |
+    {
+     "globalHead": "",
+     "footer": ""
+    }
+  post: |
+    {
+      "review": false,
+      "postPageSize": 10,
+      "archivePageSize": 10,
+      "categoryPageSize": 10,
+      "tagPageSize": 10,
+      "authorPageSize": 10,
+      "slugGenerationStrategy": "generateByTitle"
+    }
+  comment: |
+    {
+      "enable": true,
+      "requireReviewForNew": true,
+      "systemUserOnly": true
+    }
+  menu: |
+    {
+      "primary": "primary"
+    }
+  extensionPointEnabled: |
+    {
+      "search-engine": ["search-engine-lucene"]
+    }
+  authProvider: |
+    {
+      "states": [{
+          "name": "local",
+          "enabled": true,
+          "priority": 0
+      }]
+    }

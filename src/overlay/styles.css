@@ -1,0 +1,391 @@
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #111827;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #f3f4f6;
+}
+
+.halo-shell-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.halo-viewport {
+  border: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #ffffff;
+}
+
+.halo-boot-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #111827;
+  color: #e5e7eb;
+  font-size: 14px;
+  z-index: 20;
+  transition: opacity 0.2s ease;
+}
+
+.halo-boot-overlay.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.halo-boot-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.14);
+  border-top-color: #6366f1;
+  animation: halo-spin 0.8s linear infinite;
+}
+
+@keyframes halo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.halo-ai-trigger {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(99, 102, 241, 0.55);
+  background: rgba(17, 24, 39, 0.92);
+  color: #f9fafb;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.halo-ai-trigger:hover {
+  transform: translateY(-1px);
+  border-color: #818cf8;
+  background: rgba(31, 41, 55, 0.96);
+}
+
+.halo-ai-trigger-icon {
+  width: 15px;
+  height: 15px;
+  color: #818cf8;
+}
+
+.halo-ai-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  z-index: 40;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.halo-ai-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.halo-ai-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(468px, 94vw);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: #171923;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.5);
+  transform: translateX(100%);
+  transition: transform 0.2s ease;
+}
+
+.halo-ai-drawer.is-open {
+  transform: translateX(0);
+}
+
+.halo-ai-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.halo-ai-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.halo-ai-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f9fafb;
+}
+
+.halo-ai-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.halo-ai-close {
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 22px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.halo-ai-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.halo-ai-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.halo-site-bar,
+.halo-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.halo-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #d1d5db;
+}
+
+.halo-select-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.halo-select,
+.halo-ai-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #222634;
+  color: #f3f4f6;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.halo-ai-textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.halo-context-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.halo-context-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f3f4f6;
+  margin-bottom: 4px;
+}
+
+.halo-context-meta,
+.halo-context-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #9ca3af;
+}
+
+.halo-ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.halo-ai-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e5e7eb;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.halo-ai-chip:hover,
+.halo-ai-chip.is-active {
+  border-color: rgba(99, 102, 241, 0.7);
+  background: rgba(99, 102, 241, 0.2);
+  color: #ffffff;
+}
+
+.halo-ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.halo-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #282c3a;
+  color: #f3f4f6;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.halo-btn:hover:not(:disabled) {
+  background: #34394b;
+}
+
+.halo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.halo-btn-primary {
+  background: #4f46e5;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+.halo-btn-primary:hover:not(:disabled) {
+  background: #4338ca;
+}
+
+.halo-btn-ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #d1d5db;
+}
+
+.halo-status-line {
+  font-size: 12px;
+  color: #9ca3af;
+  min-height: 16px;
+  flex-shrink: 0;
+}
+
+.halo-status-line.is-error {
+  color: #f87171;
+}
+
+.halo-status-line.is-success {
+  color: #86efac;
+}
+
+.halo-ai-output {
+  flex-shrink: 0;
+  min-height: 120px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: #101219;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+  line-height: 1.55;
+  color: #e5e7eb;
+  word-break: break-word;
+}
+
+.halo-ai-output h4 {
+  margin: 10px 0 6px;
+  font-size: 13.5px;
+  color: #a5b4fc;
+}
+
+.halo-ai-output p,
+.halo-ai-output ul {
+  margin: 0 0 8px;
+}
+
+.halo-ai-output ul {
+  padding-left: 18px;
+}
+
+.halo-ai-output pre {
+  margin: 8px 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: #080a0f;
+  overflow-x: auto;
+  font-size: 12px;
+}
+
+.halo-ai-output-empty {
+  color: #6b7280;
+  font-style: italic;
+}
+
+.halo-ai-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #12141c;
+  flex-shrink: 0;
+}
+
+.halo-ai-notice {
+  font-size: 11px;
+  color: #9ca3af;
+  line-height: 1.35;
+}
+
+.is-hidden {
+  display: none !important;
+}

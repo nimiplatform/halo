@@ -1,0 +1,145 @@
+packages:
+  - packages/**
+dedupePeers: true
+autoInstallPeers: true
+strictPeerDependencies: false
+catalog:
+  "@formkit/themes": "^2.10.0"
+  "@internationalized/date": "3.12.4"
+  "@tailwindcss/forms": "^0.5.11"
+  "@tiptap/core": "3.35.0"
+  "@tiptap/extension-audio": "3.35.0"
+  "@tiptap/extension-blockquote": "3.35.0"
+  "@tiptap/extension-bold": "3.35.0"
+  "@tiptap/extension-code": "3.35.0"
+  "@tiptap/extension-code-block": "3.35.0"
+  "@tiptap/extension-color": "3.35.0"
+  "@tiptap/extension-details": "3.35.0"
+  "@tiptap/extension-document": "3.35.0"
+  "@tiptap/extension-drag-handle": "3.35.0"
+  "@tiptap/extension-drag-handle-vue-3": "3.35.0"
+  "@tiptap/extension-find-and-replace": "3.35.0"
+  "@tiptap/extension-hard-break": "3.35.0"
+  "@tiptap/extension-heading": "3.35.0"
+  "@tiptap/extension-highlight": "3.35.0"
+  "@tiptap/extension-horizontal-rule": "3.35.0"
+  "@tiptap/extension-image": "3.35.0"
+  "@tiptap/extension-italic": "3.35.0"
+  "@tiptap/extension-link": "3.35.0"
+  "@tiptap/extension-list": "3.35.0"
+  "@tiptap/extension-node-range": "3.35.0"
+  "@tiptap/extension-paragraph": "3.35.0"
+  "@tiptap/extension-strike": "3.35.0"
+  "@tiptap/extension-subscript": "3.35.0"
+  "@tiptap/extension-superscript": "3.35.0"
+  "@tiptap/extension-table": "3.35.0"
+  "@tiptap/extension-text": "3.35.0"
+  "@tiptap/extension-text-align": "3.35.0"
+  "@tiptap/extension-text-style": "3.35.0"
+  "@tiptap/extension-underline": "3.35.0"
+  "@tiptap/extensions": "3.35.0"
+  "@tiptap/pm": "3.35.0"
+  "@tiptap/suggestion": "3.35.0"
+  "@tiptap/vue-3": "3.35.0"
+  "@tiptap/y-tiptap": "^3.0.10"
+  "@vitest/ui": 5.1.2
+  "@vueuse/core": "^14.4.0"
+  js-yaml: "^4.3.2"
+  reka-ui: "2.12.0"
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
+  vitest: 5.1.2
+overrides:
+  axios: ^1.20.0
+  markdown-it: ^14.3.3
+  vite-plus: "catalog:"
+  "@lezer/javascript": 1.5.4
+  vite@*: "catalog:"
+  vitest@*: "catalog:"
+peerDependencyRules:
+  allowedVersions:
+    vite-plus: 0.2.0
+allowBuilds:
+  "@nestjs/core": true
+  "@openapitools/openapi-generator-cli": true
+  "@parcel/watcher": true
+  "@tailwindcss/oxide": true
+  core-js: true
+  esbuild: true
+  vue-demi: true
+patchedDependencies:
+  "@tiptap/extension-drag-handle@3.35.0": patches/@tiptap__extension-drag-handle@3.35.0.patch
+minimumReleaseAgeExclude:
+  - "@vueuse/components@14.4.0"
+  - "@vueuse/core@14.4.0"
+  - "@vueuse/integrations@14.4.0"
+  - "@vueuse/metadata@14.4.0"
+  - "@vueuse/router@14.4.0"
+  - "@vueuse/shared@14.4.0"
+  - vue-router@5.6.1
+  - "@voidzero-dev/vite-plus-core@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 8.4.2000"
+  - "@voidzero-dev/vite-plus-darwin-arm64@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0"
+  - "@voidzero-dev/vite-plus-darwin-x64@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-gnu@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-musl@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0"
+  - "@voidzero-dev/vite-plus-linux-x64-gnu@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0"
+  - "@voidzero-dev/vite-plus-linux-x64-musl@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0"
+  - "@voidzero-dev/vite-plus-win32-arm64-msvc@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0"
+  - "@voidzero-dev/vite-plus-win32-x64-msvc@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0"
+  - vite-plus@0.2.9 || 0.3.0 || 0.3.1 || 0.3.2 || 1.0.0-rc.1 || 1.4.0 || 1.5.1 || 1.10.0
+  - "@tiptap/core@3.35.0"
+  - "@tiptap/extension-audio@3.35.0"
+  - "@tiptap/extension-blockquote@3.35.0"
+  - "@tiptap/extension-bold@3.35.0"
+  - "@tiptap/extension-bubble-menu@3.35.0"
+  - "@tiptap/extension-code-block@3.35.0"
+  - "@tiptap/extension-code@3.35.0"
+  - "@tiptap/extension-collaboration@3.35.0"
+  - "@tiptap/extension-color@3.35.0"
+  - "@tiptap/extension-details@3.35.0"
+  - "@tiptap/extension-document@3.35.0"
+  - "@tiptap/extension-drag-handle-vue-3@3.35.0"
+  - "@tiptap/extension-drag-handle@3.35.0"
+  - "@tiptap/extension-find-and-replace@3.35.0"
+  - "@tiptap/extension-floating-menu@3.35.0"
+  - "@tiptap/extension-hard-break@3.35.0"
+  - "@tiptap/extension-heading@3.35.0"
+  - "@tiptap/extension-highlight@3.35.0"
+  - "@tiptap/extension-horizontal-rule@3.35.0"
+  - "@tiptap/extension-image@3.35.0"
+  - "@tiptap/extension-italic@3.35.0"
+  - "@tiptap/extension-link@3.35.0"
+  - "@tiptap/extension-list@3.35.0"
+  - "@tiptap/extension-node-range@3.35.0"
+  - "@tiptap/extension-paragraph@3.35.0"
+  - "@tiptap/extension-strike@3.35.0"
+  - "@tiptap/extension-subscript@3.35.0"
+  - "@tiptap/extension-superscript@3.35.0"
+  - "@tiptap/extension-table@3.35.0"
+  - "@tiptap/extension-text-align@3.35.0"
+  - "@tiptap/extension-text-style@3.35.0"
+  - "@tiptap/extension-text@3.35.0"
+  - "@tiptap/extension-underline@3.35.0"
+  - "@tiptap/extensions@3.35.0"
+  - "@tiptap/pm@3.35.0"
+  - "@tiptap/suggestion@3.35.0"
+  - "@tiptap/vue-3@3.35.0"
+  - "@tiptap/y-tiptap@3.0.10"
+  - "@formkit/addons@2.10.0"
+  - "@formkit/core@2.10.0"
+  - "@formkit/dev@2.10.0"
+  - "@formkit/i18n@2.10.0"
+  - "@formkit/inputs@2.10.0"
+  - "@formkit/observer@2.10.0"
+  - "@formkit/rules@2.10.0"
+  - "@formkit/themes@2.10.0"
+  - "@formkit/utils@2.10.0"
+  - "@formkit/validation@2.10.0"
+  - "@formkit/vue@2.10.0"
+  - "@yuku-toolchain/darwin-arm64@0.30.1"
+  - "@yuku-toolchain/darwin-x64@0.30.1"
+  - "@yuku-toolchain/linux-arm64@0.30.1"
+  - "@yuku-toolchain/linux-x64@0.30.1"
+  - "@yuku-toolchain/win32-arm64@0.30.1"
+  - "@yuku-toolchain/win32-x64@0.30.1"
+  - yuku@0.30.1

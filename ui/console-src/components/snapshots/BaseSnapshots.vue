@@ -1,0 +1,250 @@
+<script setup lang="ts">
+import {
+  type ContentWrapper,
+  type ListedSnapshotDto,
+} from "@halo-dev/api-client";
+import {
+  Dialog,
+  IconHistoryLine,
+  Toast,
+  VButton,
+  VCard,
+  VLoading,
+  VPageShell,
+  VPageHeader,
+  VScrollArea,
+} from "@halo-dev/components";
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useRouteQuery } from "@vueuse/router";
+import { computed, toRefs, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import { SNAPSHOTS_QUERY_KEY } from "./query-keys";
+import SnapshotContent from "./SnapshotContent.vue";
+import SnapshotDiffContent from "./SnapshotDiffContent.vue";
+import SnapshotListItem from "./SnapshotListItem.vue";
+
+const props = defineProps<{
+  title: string;
+  name: string;
+  cacheKey: string;
+  releaseSnapshot?: string;
+  baseSnapshot?: string;
+  headSnapshot?: string;
+  listApi: () => Promise<ListedSnapshotDto[]>;
+  getApi: (snapshotName: string) => Promise<ContentWrapper>;
+  deleteApi: (snapshotName: string) => Promise<void>;
+  revertApi: (snapshotName: string) => Promise<void>;
+}>();
+
+const { cacheKey, name } = toRefs(props);
+
+const { t } = useI18n();
+const queryClient = useQueryClient();
+
+const { data: snapshots, isLoading } = useQuery({
+  queryKey: SNAPSHOTS_QUERY_KEY(cacheKey, name),
+  queryFn: async () => {
+    return await props.listApi();
+  },
+  refetchInterval(data) {
+    const hasDeletingData = data?.some(
+      (item) => !!item.metadata.deletionTimestamp
+    );
+    return hasDeletingData ? 1000 : false;
+  },
+  enabled: computed(() => !!name.value),
+});
+
+const selectedSnapshotNames = useRouteQuery<string[] | undefined>(
+  "snapshot-names",
+  [],
+  {
+    transform: (value: string[] | string | undefined) => {
+      if (Array.isArray(value)) {
+        return value;
+      }
+      return value ? [value] : [];
+    },
+  }
+);
+
+const diffModeQuery = useRouteQuery<string | undefined>("diff-mode");
+
+const diffMode = computed(() => diffModeQuery.value === "true");
+
+function handleToggleDiffMode() {
+  if (diffMode.value) {
+    selectedSnapshotNames.value = [selectedSnapshotNames.value?.[0]].filter(
+      Boolean
+    ) as string[];
+  }
+  diffModeQuery.value = !diffMode.value ? "true" : undefined;
+}
+
+function handleSelectSnapshot(snapshotName: string) {
+  if (!diffMode.value) {
+    selectedSnapshotNames.value = [snapshotName];
+    return;
+  }
+
+  // Diff mode
+  if (selectedSnapshotNames.value?.includes(snapshotName)) {
+    selectedSnapshotNames.value = selectedSnapshotNames.value?.filter(
+      (name) => name !== snapshotName
+    );
+    return;
+  }
+
+  if (selectedSnapshotNames.value?.length === 2) {
+    selectedSnapshotNames.value = [snapshotName];
+    return;
+  }
+
+  selectedSnapshotNames.value = [
+    ...(selectedSnapshotNames.value || []),
+    snapshotName,
+  ];
+
+  selectedSnapshotNames.value = selectedSnapshotNames.value?.sort((a, b) => {
+    const aIndex = snapshots.value?.findIndex(
+      (snapshot) => snapshot.metadata.name === a
+    );
+    const bIndex = snapshots.value?.findIndex(
+      (snapshot) => snapshot.metadata.name === b
+    );
+    return (aIndex || 0) - (bIndex || 0);
+  });
+}
+
+watch(
+  () => snapshots.value,
+  (value) => {
+    if (!value) {
+      return;
+    }
+
+    if (!selectedSnapshotNames.value?.length) {
+      selectedSnapshotNames.value = [value[0].metadata.name];
+    }
+
+    // Reset selectedSnapshotName if the selected snapshot is deleted
+    if (
+      !value.some((snapshot) =>
+        selectedSnapshotNames.value?.includes(snapshot.metadata.name)
+      )
+    ) {
+      selectedSnapshotNames.value = [value?.[0].metadata.name].filter(
+        Boolean
+      ) as string[];
+    }
+  },
+  {
+    immediate: true,
+  }
+);
+
+function handleCleanup() {
+  Dialog.warning({
+    title: t("core.snapshots.operations.cleanup.title"),
+    description: t("core.snapshots.operations.cleanup.description"),
+    confirmType: "danger",
+    async onConfirm() {
+      const snapshotsToDelete = snapshots.value?.filter((snapshot) => {
+        const { name } = snapshot.metadata;
+        return ![props.releaseSnapshot, props.baseSnapshot, props.headSnapshot]
+          .filter(Boolean)
+          .includes(name);
+      });
+
+      if (!snapshotsToDelete?.length) {
+        Toast.info(t("core.snapshots.operations.cleanup.toast_empty"));
+        return;
+      }
+
+      for (let i = 0; i < snapshotsToDelete?.length; i++) {
+        await props.deleteApi(snapshotsToDelete[i].metadata.name);
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: SNAPSHOTS_QUERY_KEY(cacheKey, name),
+      });
+
+      Toast.success(t("core.snapshots.operations.cleanup.toast_success"));
+    },
+  });
+}
+</script>
+
+<template>
+  <VPageShell fill class="h-dvh">
+    <template #header>
+      <VPageHeader :title="title">
+        <template #icon>
+          <IconHistoryLine />
+        </template>
+        <template #actions>
+          <VButton size="sm" variant="ghost" @click="$router.back()">
+            {{ $t("core.common.buttons.back") }}
+          </VButton>
+          <VButton size="sm" @click="handleToggleDiffMode">
+            {{
+              diffMode
+                ? $t("core.snapshots.diff_mode.toggle.disable")
+                : $t("core.snapshots.diff_mode.toggle.enable")
+            }}
+          </VButton>
+          <VButton size="sm" color="danger" @click="handleCleanup">
+            {{ $t("core.snapshots.operations.cleanup.button") }}
+          </VButton>
+        </template>
+      </VPageHeader>
+    </template>
+
+    <VCard full-height flush :body-class="['h-full']">
+      <div class="grid h-full grid-cols-12 divide-y sm:divide-x sm:divide-y-0!">
+        <div class="relative col-span-12 h-full sm:col-span-3! xl:col-span-2!">
+          <VScrollArea class="h-full w-full">
+            <VLoading v-if="isLoading" />
+            <Transition v-else appear name="fade">
+              <ul
+                class="divide-border box-border h-full w-full divide-y"
+                role="list"
+              >
+                <li v-for="snapshot in snapshots" :key="snapshot.metadata.name">
+                  <SnapshotListItem
+                    :snapshot="snapshot"
+                    :cache-key="cacheKey"
+                    :name="name"
+                    :delete-api="deleteApi"
+                    :revert-api="revertApi"
+                    :release-snapshot="releaseSnapshot"
+                    :base-snapshot="baseSnapshot"
+                    :head-snapshot="headSnapshot"
+                    :selected-snapshot-names="selectedSnapshotNames"
+                    @select="handleSelectSnapshot(snapshot.metadata.name)"
+                  />
+                </li>
+              </ul>
+            </Transition>
+          </VScrollArea>
+        </div>
+        <div class="col-span-12 h-full min-h-0 sm:col-span-9! xl:col-span-10!">
+          <SnapshotContent
+            v-if="!diffMode"
+            :cache-key="cacheKey"
+            :name="name"
+            :get-api="getApi"
+            :snapshot-names="selectedSnapshotNames"
+          />
+          <SnapshotDiffContent
+            v-else
+            :cache-key="cacheKey"
+            :name="name"
+            :get-api="getApi"
+            :snapshot-names="selectedSnapshotNames"
+          />
+        </div>
+      </div>
+    </VCard>
+  </VPageShell>
+</template>

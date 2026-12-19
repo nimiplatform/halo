@@ -1,41 +1,46 @@
-# Halo — 数字花园与无头博客 CMS 工作室
+# Halo
 
-Halo 是一款受 Halo 2 启发的本地优先中英双语数字花园与无头博客 CMS 工作室。无需登录或部署后端服务，即可进行 Markdown 长文撰写与实时预览、发布瞬间（Moments）轻动态、管理静态页面与站点导航菜单、在三套视觉主题之间实时预览站点，并一键导出静态 HTML、Markdown 与 Halo JSON 备份，同时按需调用 **AI 写作与 SEO 工作室**。
+Halo 是一款本地优先的博客与内容发布桌面应用，内置原版上游 Halo 引擎（Java 21 Spring WebFlux、嵌入式 H2 R2DBC 数据库与 Vue 3 控制台 / 用户中心）。您可以在本机完整使用文章创作、独立页面、分类、标签、导航菜单、附件库、评论与站点主题管理，并按需唤起 **AI 发布助手（Publishing Copilot）**。
 
 ## 快速上手
 
-1. **开箱即用** — 首次打开即内置双语数字花园示例数据（4 篇博客文章、4 条瞬间动态、3 个静态页面：关于/友链/近况、3 个分类、6 个标签），无需账号登录或启动 Java/数据库服务即可全部使用。
-2. **文章工作室（Posts Studio）** — 使用 Markdown 快捷工具栏与双栏实时预览撰写文章，自动统计中英文字数与预计阅读时间，并在属性面板中编辑 URL Slug、封面渐变或图片链接、分类、标签、摘要、置顶开关以及状态（草稿 / 已发布 / 已归档）。
-3. **瞬间（Moments 轻动态）** — 随时记录灵感、读书笔记与开发进度，支持心情标记、标签与卡片/代码片段附件，也可一键将单条瞬间送入 AI 工作室扩写为长文。
-4. **静态页面与导航菜单** — 管理关于、友链、近况等独立页面，并自由调整站点顶部导航菜单顺序。
-5. **三套主题实时预览与一键导出** — 在 **Earth Classic**、**Sakura Editorial** 与 **Terminal Mono** 三套内置主题间切换预览文章、瞬间和独立页面，随时一键导出独立静态 HTML 站点、Markdown Frontmatter 合集或 Halo JSON 完整备份，也支持导入 JSON 与 `.md` 文档。
+1. **完成首次站点初始化** — 首次启动时，Halo 会在本机回环地址（`127.0.0.1`）自动拉起内置 Java 21 Spring WebFlux 服务，并在窗口内打开 Halo 初始化引导页，设置站点标题、语言与本地管理员账号。
+2. **在 Halo 控制台创作与管理** — 登录 Halo 控制台（`/console`）即可使用原版富文本与 Markdown 编辑器撰写草稿或发布文章，管理分类、标签、独立页面、导航菜单与媒体附件，并实时预览内置 Earth 主题或其他站点主题。
+3. **按需唤起 AI 发布助手** — 点击右下角悬浮的 **Publishing Copilot** 按钮（或按快捷键 `Alt+H`）即可打开侧边抽屉，日常编辑时界面保持纯净无打扰。
 
-## 按需 AI 写作与 SEO 工作室（Nimi Runtime）
+## 按需 AI 发布助手（Nimi Runtime）
 
-点击顶部工具栏中的 **AI 写作台**，即可按需调用已连接 Nimi PC 的 `content_studio` 文本生成槽位：
+AI 发布助手按需调用您已连接的 Nimi Runtime `editor` 文本生成槽位（`text.generate`）：
 
-- **生成完整博客文章** — 输入主题或点击示例提示词，自动生成标题、SEO Slug、摘要、分类、标签与结构化 Markdown 正文，点击 **保存并打开文章** 即可加入文章列表。
-- **瞬间扩写成长文** — 选择时间线中的任意一条瞬间动态，扩写为结构清晰的深度博客文章。
+- **大纲与草稿（Outline & Draft）** — 结合您当前的站点标题、已有文章、分类与标签，生成结构化的文章大纲与 Markdown 初稿。
+- **SEO 与标签建议（SEO & Tags）** — 基于选中的实时 Halo 文章与站点分类标签体系，生成 SEO 标题候选、URL Slug、摘要及推荐分类标签。
+- **编辑审校（Editorial Review）** — 对选中的草稿或已发布文章进行结构、清晰度与可读性审校，并给出具体修改建议。
 
-未连接 Nimi 或尚未配置模型槽位时，点击生成将唤起 Nimi Center 引导配置，不会影响或清除任何本地内容。
+所有 AI 生成内容均仅作为参考草稿展示在抽屉中，需由您人工审阅后复制回 Halo 控制台，**绝不会自动公开发布**。若尚未连接 Nimi 或未配置 `editor` 槽位，调用时会引导打开 Nimi Center，不会中断您的本地写作。
 
-## 跨应用文章集成
+## 跨应用内容集成
 
-连接 Nimi Runtime 后，Halo 被动提供本地集成 `io.github.nimiplatform.halo.articles.v1`，支持 `articles.list`（查询文章与计数）和 `articles.create_draft`（在本地 Halo 工作区新建草稿文章）。
+连接 Nimi Runtime 后，Halo 被动提供只读本地集成 `io.github.nimiplatform.halo.cms.v1` 供授权 Nimi 应用调用：
 
-## 数据与隐私
+- `cms.list_posts` — 查询本地 Halo 文章的标题、Slug、发布状态、摘要、分类、标签与链接。
+- `cms.get_site_summary` — 读取站点标题、初始化状态、文章/分类/标签统计与分类体系概览，绝不泄露任何凭据、Cookie 或账号信息。
 
-- 所有文章、瞬间、页面、菜单、分类、标签与界面偏好均保存在本机浏览器 `localStorage` 中。
-- 应用不发送任何遥测数据，也不发起直接第三方网络请求。
-- 仅在您主动使用 AI 写作台提交提示词或选定瞬间时，相关文本才会发往您配置的 Nimi Runtime 模型槽位。
+## 配置与数据处理
+
+- **本地嵌入式数据库与工作目录** — 所有 Halo 数据均保存在 Nimi 分配的 Electron `userData` 配置目录下的 `halo-work/` 中：
+  - `halo-work/db/halo-next.mv.db` — 嵌入式 H2 R2DBC 数据库，存储文章、内容历史快照、页面、分类、标签、菜单、评论、站点设置及本地 Halo 用户与会话（本机共享，不按 Nimi 账号隔离）。
+  - `halo-work/attachments/`、`themes/`、`plugins/`、`indices/`、`keys/`、`logs/` — 上传的媒体附件、站点主题与插件、Apache Lucene 检索索引、登录加密 RSA 密钥对、临时文件及滚动服务日志。
+- **仅限本机回环监听** — 内置 Halo 服务仅绑定 `127.0.0.1` 随机空闲端口，关闭应用时自动干净退出。
+- **隐私说明** — 应用不发送任何遥测数据；仅在您主动使用 **Publishing Copilot** 时，才会将当前选中的文章上下文与提示词发送至您配置的 Nimi Runtime 模型槽位。
 
 ## 限制说明
 
-- 本版本为纯浏览器本地优先运行形态，不依赖 Java/Spring Boot 服务端、外部数据库或服务端插件运行时。
-- 导出的静态 HTML、Markdown 或 JSON 文件可直接用于静态托管或迁移至自托管 Halo 服务器；不包含服务端动态评论与多用户后台。
+- 运行内置原版 Halo Spring Boot 引擎需要本机已安装 Java 21 运行时（通过 `JAVA_HOME` 或系统 JDK 21 路径自动识别）。
+- 内置服务仅在 `127.0.0.1` 回环接口运行，仅限本机访问；如需公网发布，请导出内容或部署至自托管 Halo 服务器。
+- 在 Halo 控制台内从外部市场安装主题或插件属于用户主动操作。
 
 ## 帮助与上游项目
 
 - Halo Nimi 适配与问题反馈：https://github.com/nimiplatform/halo/issues
 - 上游 Halo 开源项目（GPL-3.0 协议）：https://github.com/halo-dev/halo
-- Halo 官方文档：https://docs.halo.run
+- Halo 官方文档与社区：https://docs.halo.run

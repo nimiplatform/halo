@@ -1,0 +1,14 @@
+@reference "../../../../src/styles/tailwind.css";
+
+.vue-grid-layout {
+  @apply -m-[10px];
+}
+
+.vue-grid-item {
+  transition: none !important;
+}
+
+.vue-grid-item.vue-grid-placeholder {
+  @apply !bg-surface-muted;
+  @apply opacity-100!;
+}

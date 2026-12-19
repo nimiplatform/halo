@@ -1,47 +1,58 @@
 {
   "name": "halo",
-  "version": "0.1.0",
+  "version": "2.28.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0",
-  "description": "Halo — Local-first bilingual digital garden & headless blog CMS studio adapted for Nimi.",
+  "description": "Halo — Local-first publishing and blogging CMS powered by the real embedded upstream Java 21 Spring WebFlux + H2 R2DBC + Vue 3 Console engine, with an on-demand Nimi Publishing Copilot and cross-app CMS integration.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nimiplatform/halo.git"
+  },
+  "author": "Halo contributors (halo-dev/halo); Nimi adaptation contributors",
+  "homepage": "https://github.com/nimiplatform/halo",
+  "bugs": {
+    "url": "https://github.com/nimiplatform/halo/issues"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24.24.0 <25.0.0"
+  },
+  "main": "dist-electron/main.js",
   "scripts": {
     "dev": "nimi-app dev --shell electron",
     "dev:shell": "nimi-app dev",
+    "dev:electron": "nimi-app dev --shell electron",
     "dev:renderer": "node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4488 --strictPort",
-    "dev:web": "node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4488 --strictPort",
-    "build": "vite build --base=./",
-    "build:web": "vite build --mode web --base=/",
-    "test": "vitest run",
-    "test:app": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "build:backend": "node scripts/build-halo-backend.mjs",
+    "build": "node ./node_modules/vite/bin/vite.js build",
+    "build:electron": "node ./node_modules/typescript/bin/tsc -p tsconfig.electron.json && node scripts/nimi-bundle-electron-preload.mjs && node scripts/build-halo-backend.mjs",
+    "build:electron:production": "node scripts/nimi-clean-electron-production.mjs && corepack pnpm run build && corepack pnpm run build:electron && node scripts/nimi-package-electron-production.mjs",
+    "typecheck": "node ./node_modules/typescript/bin/tsc --noEmit && node ./node_modules/typescript/bin/tsc -p tsconfig.electron.json --noEmit",
+    "test": "vitest run --config vitest.config.mts",
+    "test:app": "vitest run --config vitest.config.mts",
     "sync": "nimi-app sync",
     "check": "nimi-app check",
-    "pack": "nimi-app pack"
+    "pack": "nimi-app pack",
+    "postinstall": "install-electron --no"
   },
   "dependencies": {
     "@nimiplatform/app-shell": "^0.26.0",
-    "@nimiplatform/sdk": "^0.26.0",
-    "lucide-react": "^0.469.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "@nimiplatform/kit": "^0.26.0",
+    "@nimiplatform/sdk": "^0.26.0"
   },
   "devDependencies": {
+    "@electron/packager": "^20.3.0",
     "@nimiplatform/app-tools": "^0.17.0",
-    "@nimiplatform/nimi-coding": "^0.7.1",
-    "@tailwindcss/vite": "^4.1.14",
-    "@testing-library/jest-dom": "^6.6.3",
-    "@testing-library/react": "^16.1.0",
-    "@testing-library/user-event": "^14.5.2",
-    "@types/node": "^22.10.0",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
-    "jsdom": "^25.0.1",
-    "tailwindcss": "^4.1.14",
-    "typescript": "^5.7.3",
-    "vite": "^6.4.6",
-    "vitest": "^3.1.1"
-  },
-  "packageManager": "pnpm@10.34.9"
+    "@nimiplatform/nimi-coding": "0.7.1",
+    "@types/node": "^24.19.2",
+    "electron": "45.7.0",
+    "esbuild": "^0.28.2",
+    "happy-dom": "^17.4.4",
+    "pngjs": "^7.0.0",
+    "typescript": "^5.9.2",
+    "vite": "8.3.8",
+    "vitest": "5.0.5",
+    "yaml": "^2.9.1"
+  }
 }

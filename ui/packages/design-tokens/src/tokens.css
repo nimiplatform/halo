@@ -1,0 +1,166 @@
+/*
+ * Halo design tokens
+ *
+ * Public API:
+ * - Components consume semantic tokens (`--ui-color-*`, `--ui-radius-*`).
+ * - Built-in UITheme resources own all themable values and are generated into
+ *   `themes/generated.css`. This file owns theme-independent structure and
+ *   derived formulas.
+ * - Only the host imports this file. Plugin bundles import `tailwind.css`
+ *   and rely on the host-provided variables at runtime.
+ * - Halo 2.28 ships light and dark appearances. `data-theme` selects the
+ *   appearance; `data-theme-preset` selects a theme preset.
+ * - Base theme colors are authored in OKLCH in the UITheme resources so
+ *   lightness and chroma stay predictable across themes. Derived states are
+ *   mixed in OKLab, and shadows stay in sRGB because they are compositing
+ *   values rather than palette colors.
+ */
+
+@import "./themes/generated.css";
+@import "./derived/generated.css";
+
+/*
+ * Base structural tokens. They do not vary by appearance; theme presets may
+ * deliberately override them to change density, typography, or radius.
+ */
+:root {
+  /*
+   * `--ui-radius` is the default corner radius. The scale is derived from
+   * it with fixed ratios; at the 6px default this yields 2/4/6/8/12/16/24.
+   */
+  --ui-radius-xs: calc(var(--ui-radius) / 3);
+  --ui-radius-sm: calc(var(--ui-radius) / 3 * 2);
+  --ui-radius-md: var(--ui-radius);
+  --ui-radius-lg: calc(var(--ui-radius) / 3 * 4);
+  --ui-radius-xl: calc(var(--ui-radius) * 2);
+  --ui-radius-2xl: calc(var(--ui-radius) / 3 * 8);
+  --ui-radius-3xl: calc(var(--ui-radius) * 4);
+
+  /*
+   * Control sizing follows Nuxt UI's five-step scale. Controls share the
+   * same height at every step so buttons, inputs and selects line up.
+   */
+  --ui-control-height-xs: 1.5rem;
+  --ui-control-height-sm: 1.75rem;
+  --ui-control-height-md: 2rem;
+  --ui-control-height-lg: 2.25rem;
+  --ui-control-height-xl: 2.5rem;
+
+  --ui-control-padding-x-xs: 0.5rem;
+  --ui-control-padding-x-sm: 0.625rem;
+  --ui-control-padding-x-md: 0.625rem;
+  --ui-control-padding-x-lg: 0.75rem;
+  --ui-control-padding-x-xl: 0.75rem;
+
+  --ui-control-gap-xs: 0.25rem;
+  --ui-control-gap-sm: 0.375rem;
+  --ui-control-gap-md: 0.375rem;
+  --ui-control-gap-lg: 0.5rem;
+  --ui-control-gap-xl: 0.5rem;
+
+  --ui-control-font-size-xs: 0.75rem;
+  --ui-control-font-size-sm: 0.75rem;
+  --ui-control-font-size-md: 0.875rem;
+  --ui-control-font-size-lg: 0.875rem;
+  --ui-control-font-size-xl: 1rem;
+
+  --ui-control-line-height-xs: 1rem;
+  --ui-control-line-height-sm: 1rem;
+  --ui-control-line-height-md: 1.25rem;
+  --ui-control-line-height-lg: 1.25rem;
+  --ui-control-line-height-xl: 1.5rem;
+
+  --ui-control-icon-size-xs: 1rem;
+  --ui-control-icon-size-sm: 1rem;
+  --ui-control-icon-size-md: 1.25rem;
+  --ui-control-icon-size-lg: 1.25rem;
+  --ui-control-icon-size-xl: 1.5rem;
+
+  /*
+   * Tags use a denser scale than form controls, matching Nuxt UI badges.
+   */
+  --ui-tag-height-xs: 1rem;
+  --ui-tag-height-sm: 1.25rem;
+  --ui-tag-height-md: 1.5rem;
+  --ui-tag-height-lg: 1.75rem;
+  --ui-tag-height-xl: 2rem;
+
+  --ui-tag-padding-x-xs: 0.25rem;
+  --ui-tag-padding-x-sm: 0.375rem;
+  --ui-tag-padding-x-md: 0.5rem;
+  --ui-tag-padding-x-lg: 0.5rem;
+  --ui-tag-padding-x-xl: 0.625rem;
+
+  --ui-tag-gap-xs: 0.125rem;
+  --ui-tag-gap-sm: 0.25rem;
+  --ui-tag-gap-md: 0.25rem;
+  --ui-tag-gap-lg: 0.375rem;
+  --ui-tag-gap-xl: 0.375rem;
+
+  --ui-tag-font-size-xs: 0.5rem;
+  --ui-tag-font-size-sm: 0.625rem;
+  --ui-tag-font-size-md: 0.75rem;
+  --ui-tag-font-size-lg: 0.875rem;
+  --ui-tag-font-size-xl: 1rem;
+
+  --ui-tag-line-height-xs: 0.75rem;
+  --ui-tag-line-height-sm: 0.75rem;
+  --ui-tag-line-height-md: 1rem;
+  --ui-tag-line-height-lg: 1.25rem;
+  --ui-tag-line-height-xl: 1.5rem;
+
+  --ui-tag-icon-size-xs: 0.75rem;
+  --ui-tag-icon-size-sm: 0.75rem;
+  --ui-tag-icon-size-md: 1rem;
+  --ui-tag-icon-size-lg: 1.25rem;
+  --ui-tag-icon-size-xl: 1.5rem;
+
+  --ui-page-padding-block: 0.75rem;
+  --ui-page-padding-inline: 0.75rem;
+
+  --ui-scrollbar-size: 10px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --ui-page-padding-block: 1rem;
+    --ui-page-padding-inline: 1rem;
+  }
+}
+
+/*
+ * Browser appearance hints and appearance-scoped derivation bounds.
+ * They follow `data-theme`, not the preset.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --ui-strong-lightness-min: 0;
+  --ui-strong-lightness-max: 0.58;
+  --ui-surface-hover-alpha: 3%;
+  --ui-surface-selected-alpha: 5%;
+  --ui-surface-pressed-alpha: 7%;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ui-strong-lightness-min: 0.76;
+  --ui-strong-lightness-max: 1;
+  --ui-surface-hover-alpha: 4%;
+  --ui-surface-selected-alpha: 6%;
+  --ui-surface-pressed-alpha: 8%;
+}
+
+/*
+ * Real CSS properties that follow the same theme scope as the derived tokens.
+ */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+  accent-color: var(--ui-color-primary);
+}
+
+::selection {
+  color: var(--ui-color-foreground);
+  background-color: var(--ui-color-selection-background);
+}

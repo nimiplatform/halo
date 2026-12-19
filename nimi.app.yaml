@@ -4,50 +4,51 @@ profile: standalone
 app_id: io.github.nimiplatform.halo
 public_slug: halo
 carriers:
-  - managed-web
-  - web
-routing_mode: spa
+  - native
 surface_tone: auto
 access_mode: guest-preview
 locales:
   en:
     display_name: Halo
-    summary: Local-first bilingual digital garden and blog CMS studio with Markdown Posts Studio, Moments microblog timeline, static Pages and Menus, 3 live site themes, Static HTML/Markdown/JSON export, an on-demand AI Writing Studio, and cross-app articles integration.
+    summary: Local-first publishing and blogging CMS running the real upstream Halo Java 21 Spring WebFlux, embedded H2 R2DBC database, and Vue 3 Console engine with theme rendering, attachments, cross-app CMS integration, and an on-demand Nimi Publishing Copilot.
   zh:
-    display_name: Halo 数字花园与博客工作室
-    summary: 本地优先的中英双语数字花园与无头博客 CMS 工作室，内置 Markdown 文章编辑器与实时预览、瞬间轻动态、静态页面与导航菜单、三套站点主题预览、静态 HTML/Markdown/JSON 导出导入、按需 AI 写作台及跨应用文章集成。
+    display_name: Halo 博客与内容发布系统
+    summary: 本地优先的博客与内容发布桌面应用，内置原版 Halo Java 21 Spring WebFlux、嵌入式 H2 R2DBC 数据库与 Vue 3 控制台引擎，支持富文本与 Markdown 创作、主题渲染、附件管理、跨应用内容集成及按需调用的 Nimi AI 发布助手。
 app_access:
   - runtime.consume
   - integration.provide
 ai_slots:
-  - slot_id: content_studio
+  - slot_id: editor
     capability_contract: text.generate
-    label: AI Writing & SEO Studio
-    description: Drafts full bilingual or English/Chinese blog posts with SEO metadata, slugs, excerpts, categories, tags, and structured Markdown, and expands Halo Moments into longform articles on demand.
+    label: Publishing Copilot
+    description: Generates grounded blog post outlines and drafts, SEO titles, excerpts, and tags, and editorial reviews using live Halo posts, categories, and tags without auto-publishing publicly.
     required: true
-remote_access:
-  mode: direct
 storage_policy:
-  kind: nimi-mediated-default
-build:
-  output_dir: dist/renderer
-  build_command: pnpm run build
-  test_command: pnpm run test:app
-  targets:
-    desktop-universal:
-      payload_path: dist/renderer
-      runtime_entry: payload/index.html
-      build_command: pnpm run build
-    web:
-      payload_path: dist-web
-      runtime_entry: payload/index.html
-      build_command: pnpm run build:web
+  kind: app-owned-os-storage
+  os_storage_disclosure:
+    - path_pattern: Electron userData within the Nimi host profile (halo-work/db/halo-next.mv.db)
+      purpose: Embedded H2 R2DBC database storing Halo posts, content snapshots, single pages, categories, tags, menus, comments, site settings, theme and plugin metadata, and local Halo user accounts and sessions (not isolated per Nimi account)
+      expected_size_band: Several MB to hundreds of MB depending on post count, revision snapshots, and comments
+    - path_pattern: Electron userData within the Nimi host profile (halo-work/attachments/, themes/, plugins/, indices/, keys/, logs/)
+      purpose: Machine-local Halo uploaded media attachments, installed site themes and plugins, Apache Lucene search indices, local RSA keypair for login encryption, temporary workspace files, and rotating Halo server logs
+      expected_size_band: Tens of MB to several hundred MB depending on uploaded media attachments, themes, and plugins
 local_development:
   electron:
     renderer_origin: http://127.0.0.1:4488
-  web:
-    command: pnpm run dev:web
-    local_port: 4488
+    host_source_directory: src-electron
+build:
+  output_dir: dist/renderer
+  build_command: pnpm run build:electron:production
+  test_command: pnpm run test:app
+  targets:
+    windows-x86_64:
+      payload_path: dist-electron-package/halo-nimi-shell-win32-x64
+      runtime_entry: payload/halo-nimi-shell.exe
+      build_command: pnpm run build:electron:production
+    macos-aarch64:
+      payload_path: dist-electron-package/halo-nimi-shell-darwin-arm64
+      runtime_entry: payload/halo-nimi-shell.app/Contents/MacOS/halo-nimi-shell
+      build_command: pnpm run build:electron:production
 safety_profile:
   intended_audience: general
   content_descriptors: []
