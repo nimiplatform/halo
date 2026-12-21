@@ -450,12 +450,74 @@ export function mountHaloOverlayApp(
   };
   iframe.addEventListener('load', handleIframeLoad);
 
+  const renderFatalBootError = (message: string, errorCode?: string): void => {
+    if (bootPollTimer) {
+      clearTimeout(bootPollTimer);
+      bootPollTimer = null;
+    }
+    bootOverlay.replaceChildren();
+    bootOverlay.classList.remove('is-hidden');
+    triggerBtn.classList.add('is-hidden');
+
+    const card = document.createElement('div');
+    card.className = 'halo-boot-error-card';
+    card.dataset.testid = 'halo-boot-error';
+    card.setAttribute('role', 'alert');
+
+    const heading = document.createElement('h1');
+    heading.className = 'halo-boot-error-title';
+    heading.textContent = errorCode === 'JAVA_21_REQUIRED'
+      ? 'Java 21 Runtime Required'
+      : 'Halo Server Could Not Start';
+
+    const detail = document.createElement('p');
+    detail.className = 'halo-boot-error-message';
+    detail.textContent = message;
+
+    card.append(heading, detail);
+
+    if (errorCode === 'JAVA_21_REQUIRED') {
+      const steps = document.createElement('ol');
+      steps.className = 'halo-boot-error-steps';
+      for (const stepText of [
+        'Install Java 21 (LTS) — such as Eclipse Temurin 21 (JRE or JDK).',
+        'Ensure Java 21 is available via JAVA_HOME or your system PATH (or set HALO_JAVA_BIN).',
+        'Close and reopen Halo to start your local publishing server.',
+      ]) {
+        const li = document.createElement('li');
+        li.textContent = stepText;
+        steps.appendChild(li);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'halo-boot-error-actions';
+      const downloadLink = document.createElement('a');
+      downloadLink.className = 'halo-btn halo-btn-primary halo-boot-error-link';
+      downloadLink.href = 'https://adoptium.net/temurin/releases/?version=21';
+      downloadLink.target = '_blank';
+      downloadLink.rel = 'noopener noreferrer';
+      downloadLink.textContent = 'Download Eclipse Temurin 21';
+      actions.appendChild(downloadLink);
+
+      card.append(steps, actions);
+    }
+
+    bootOverlay.appendChild(card);
+  };
+
   const bootEmbeddedServer = async (attempt = 0): Promise<void> => {
     if (options.skipIframeBoot || destroyed) return;
     try {
       const info = await fetchHaloRuntimeInfo(fetchImpl);
       if (info.ok && typeof info.appUrl === 'string' && info.appUrl) {
         iframe.src = info.appUrl;
+        return;
+      }
+      if (info.fatal || info.errorCode === 'JAVA_21_REQUIRED') {
+        renderFatalBootError(
+          info.error || 'The embedded Halo server could not start.',
+          info.errorCode,
+        );
         return;
       }
       if (info.error) {

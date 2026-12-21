@@ -252,4 +252,51 @@ describe('Halo Publishing Copilot & floating overlay', () => {
 
     controller.destroy();
   });
+
+  it('displays clear actionable Java 21 setup guidance and stops polling when Java 21 is missing', async () => {
+    const mount = document.createElement('div');
+    mount.id = 'app';
+    document.body.append(mount);
+
+    const fetchMock = vi.fn(async () => new Response(
+      JSON.stringify({
+        ok: false,
+        errorCode: 'JAVA_21_REQUIRED',
+        fatal: true,
+        error: 'Java 21 or newer is required to run Halo, but no compatible Java runtime was found. Install Eclipse Temurin / OpenJDK 21 (JRE or JDK) from https://adoptium.net/, ensure Java 21 is available in JAVA_HOME or PATH (or set HALO_JAVA_BIN), and reopen Halo.',
+      }),
+      { status: 503, headers: { 'content-type': 'application/json' } },
+    )) as unknown as typeof fetch;
+
+    const controller = mountHaloOverlayApp(mount, {
+      skipIframeBoot: false,
+      fetchImpl: fetchMock,
+    });
+
+    await vi.waitFor(() => {
+      const errorCard = mount.querySelector('[data-testid="halo-boot-error"]');
+      expect(errorCard).not.toBeNull();
+    });
+
+    const errorCard = mount.querySelector('[data-testid="halo-boot-error"]');
+    expect(errorCard?.textContent).toContain('Java 21 Runtime Required');
+    expect(errorCard?.textContent).toContain('JAVA_HOME');
+    expect(errorCard?.textContent).toContain('HALO_JAVA_BIN');
+    expect(errorCard?.textContent).toContain('reopen Halo');
+    expect(errorCard?.textContent).not.toMatch(/D:\\tools|jdk-21\.0\.12\.1\+1/iu);
+
+    const downloadLink = errorCard?.querySelector<HTMLAnchorElement>('a[href^="https://adoptium.net/"]');
+    expect(downloadLink).not.toBeNull();
+    expect(downloadLink?.target).toBe('_blank');
+
+    // Spinner is removed and floating Publishing Copilot trigger is hidden during fatal startup error.
+    expect(mount.querySelector('.halo-boot-spinner')).toBeNull();
+    expect(mount.querySelector('[data-testid="nimi-halo-copilot-btn"]')?.classList.contains('is-hidden')).toBe(true);
+
+    // Polling stopped immediately after fatal JAVA_21_REQUIRED response (no endless loop / hang).
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    controller.destroy();
+  });
 });

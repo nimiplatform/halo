@@ -35,7 +35,7 @@ AI 发布助手按需调用您已连接的 Nimi Runtime `editor` 文本生成槽
 
 ## 限制说明
 
-- 运行内置原版 Halo Spring Boot 引擎需要本机已安装 Java 21 运行时（通过 `JAVA_HOME` 或系统 JDK 21 路径自动识别）。
+- 运行内置原版 Halo Spring Boot 引擎需要本机已安装 Java 21（或更高版本）运行时。Halo 会自动从 `HALO_JAVA_BIN`、`JAVA_HOME`、系统 `PATH` 或操作系统标准 Java 安装目录检测 Java 21+；若未找到兼容版本，将显示明确的安装引导提示（如安装 Eclipse Temurin 21）并提示重新打开 Halo。
 - 内置服务仅在 `127.0.0.1` 回环接口运行，仅限本机访问；如需公网发布，请导出内容或部署至自托管 Halo 服务器。
 - 在 Halo 控制台内从外部市场安装主题或插件属于用户主动操作。
 

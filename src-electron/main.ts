@@ -3,7 +3,7 @@ import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { app, BrowserWindow, ipcMain, Menu, net, protocol, session, shell, webContents } from 'electron';
 import { configureNimiElectronAppHostProfile } from '@nimiplatform/kit/shell/electron/host-profile';
-import { HaloBackend, isNimiHaloApiPath } from './backend.js';
+import { HaloBackend, HaloJavaRuntimeError, isNimiHaloApiPath } from './backend.js';
 import { HaloCmsCompanion } from './cms-companion.js';
 
 declare const __NIMI_ELECTRON_PRODUCTION__: boolean;
@@ -275,9 +275,16 @@ async function handleNimiHaloApi(url: URL, request: Request): Promise<Response> 
 
     return jsonApiResponse({ ok: false, error: 'Unknown Halo host API endpoint.' }, 404);
   } catch (error) {
+    const errorCode = error instanceof HaloJavaRuntimeError ? error.code : undefined;
+    const isFatalBootError = error instanceof HaloJavaRuntimeError || pathname === '/api/nimi-halo/runtime-info';
     return jsonApiResponse(
-      { ok: false, error: error instanceof Error ? error.message : 'Halo host API request failed.' },
-      400,
+      {
+        ok: false,
+        error: error instanceof Error ? error.message : 'Halo host API request failed.',
+        ...(errorCode ? { errorCode } : {}),
+        ...(isFatalBootError ? { fatal: true } : {}),
+      },
+      isFatalBootError ? 503 : 400,
     );
   }
 }

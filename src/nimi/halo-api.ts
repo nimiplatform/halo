@@ -64,6 +64,8 @@ export interface HaloRuntimeInfoResponse {
   readonly workDir?: string;
   readonly isSetup?: boolean;
   readonly error?: string;
+  readonly errorCode?: string;
+  readonly fatal?: boolean;
 }
 
 export interface HaloSiteSnapshotResponse {

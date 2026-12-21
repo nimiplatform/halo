@@ -35,7 +35,7 @@ When connected to Nimi Runtime, Halo passively provides the read-only local inte
 
 ## Limitations
 
-- Requires a Java 21 runtime (`JAVA_HOME` or system JDK 21) to run the embedded upstream Halo Spring Boot engine.
+- Requires a local Java 21 (or newer) runtime to run the embedded upstream Halo Spring Boot engine. Halo discovers Java 21+ automatically from `HALO_JAVA_BIN`, `JAVA_HOME`, your system `PATH`, or standard OS Java installation directories, and displays setup guidance to install a Java 21 runtime (such as Eclipse Temurin 21) and reopen Halo if none is found.
 - Because the embedded server listens strictly on `127.0.0.1`, your Halo site is accessible only on this device unless you export or deploy it to an external Halo host.
 - Installing remote themes or plugins from external marketplaces inside Halo Console is optional and initiated only by your own actions inside Halo.
 
