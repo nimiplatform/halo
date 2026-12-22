@@ -219,6 +219,35 @@ function runCommand(command, args, options) {
   }
 }
 
+export function withNormalizedDesignTokenLineEndings(uiRoot, fn) {
+  const designTokenGeneratedFiles = [
+    path.join(uiRoot, 'packages', 'design-tokens', 'src', 'themes', 'generated.css'),
+    path.join(uiRoot, 'packages', 'design-tokens', 'src', 'derived', 'generated.css'),
+    path.join(uiRoot, 'packages', 'design-tokens', 'src', 'tailwind', 'generated.css'),
+    path.join(uiRoot, 'console-src', 'modules', 'system', 'settings', 'ui-theme-token-keys.generated.ts'),
+  ];
+  // On Windows git checkouts with core.autocrlf=true, upstream's design-tokens --check
+  // compares LF strings against CRLF files. Temporarily normalize to LF for the UI build
+  // and restore exact original bytes in finally so tracked source stays clean.
+  const originals = [];
+  try {
+    for (const file of designTokenGeneratedFiles) {
+      if (!existsSync(file)) continue;
+      const originalBytes = readFileSync(file);
+      const raw = originalBytes.toString('utf8');
+      if (raw.includes('\r\n')) {
+        originals.push({ file, originalBytes });
+        writeFileSync(file, raw.replace(/\r\n/gu, '\n'), 'utf8');
+      }
+    }
+    return fn();
+  } finally {
+    for (const { file, originalBytes } of originals) {
+      writeFileSync(file, originalBytes);
+    }
+  }
+}
+
 function buildUiIfNeeded() {
   if (!forceRebuild && existsSync(uiConsoleIndex) && existsSync(uiUcIndex)) {
     process.stdout.write(`[halo-build] Reusing built upstream Halo UI at ${uiDistDir}\n`);
@@ -245,30 +274,16 @@ function buildUiIfNeeded() {
     });
   }
 
-  const designTokenGeneratedFiles = [
-    path.join(uiDir, 'packages', 'design-tokens', 'src', 'themes', 'generated.css'),
-    path.join(uiDir, 'packages', 'design-tokens', 'src', 'derived', 'generated.css'),
-    path.join(uiDir, 'packages', 'design-tokens', 'src', 'tailwind', 'generated.css'),
-    path.join(uiDir, 'console-src', 'modules', 'system', 'settings', 'ui-theme-token-keys.generated.ts'),
-  ];
-  // On Windows git checkouts with core.autocrlf=true, upstream's design-tokens --check
-  // compares LF strings against CRLF files. Normalize these generated files to LF in place.
-  for (const file of designTokenGeneratedFiles) {
-    if (!existsSync(file)) continue;
-    const raw = readFileSync(file, 'utf8');
-    if (raw.includes('\r\n')) {
-      writeFileSync(file, raw.replace(/\r\n/gu, '\n'), 'utf8');
-    }
-  }
-
   const buildNodeOptions = [process.env.NODE_OPTIONS || '', '--max-old-space-size=4096']
     .filter(Boolean)
     .join(' ');
   process.stdout.write('[halo-build] Building upstream Halo Vue 3 Console & UC UI (ui/build/dist/ui)...\n');
-  runCommand(corepackCmd, ['pnpm', 'run', 'build'], {
-    cwd: uiDir,
-    env: { ...envBase, NODE_OPTIONS: buildNodeOptions },
-    shell: process.platform === 'win32',
+  withNormalizedDesignTokenLineEndings(uiDir, () => {
+    runCommand(corepackCmd, ['pnpm', 'run', 'build'], {
+      cwd: uiDir,
+      env: { ...envBase, NODE_OPTIONS: buildNodeOptions },
+      shell: process.platform === 'win32',
+    });
   });
 
   if (!existsSync(uiConsoleIndex) || !existsSync(uiUcIndex)) {
