@@ -305,8 +305,11 @@ export function mountHaloOverlayApp(
   let selectedPostName = '';
   let outputText = '';
   let activeAbort: AbortController | null = null;
+  let accountEpoch = 0;
   let bootPollTimer: ReturnType<typeof setTimeout> | null = null;
   let destroyed = false;
+
+  const isStaleRun = (runEpoch: number): boolean => destroyed || runEpoch !== accountEpoch;
 
   const chipButtons = new Map<CopilotTaskMode, HTMLButtonElement>();
 
@@ -397,6 +400,7 @@ export function mountHaloOverlayApp(
   const refreshSiteSnapshot = async (): Promise<void> => {
     try {
       const snapshot = await fetchHaloSiteSnapshot(fetchImpl);
+      if (destroyed) return;
       if (snapshot.ok) {
         siteIsSetup = Boolean(snapshot.isSetup);
         siteSummary = snapshot.siteSummary ?? null;
@@ -548,6 +552,7 @@ export function mountHaloOverlayApp(
     if (activeAbort) return;
     const selected = getSelectedPost();
 
+    const runEpoch = accountEpoch;
     const controller = new AbortController();
     activeAbort = controller;
     setRunning(true);
@@ -568,6 +573,10 @@ export function mountHaloOverlayApp(
         }
       }
 
+      if (isStaleRun(runEpoch) || controller.signal.aborted) {
+        return;
+      }
+
       const result = await runCopilotStream({
         mode: activeMode,
         siteSummary,
@@ -580,10 +589,15 @@ export function mountHaloOverlayApp(
         signal: controller.signal,
         requireRuntime: options.requireRuntime,
         onDelta: (acc) => {
+          if (isStaleRun(runEpoch)) return;
           outputText = acc;
           renderOutput();
         },
       });
+
+      if (isStaleRun(runEpoch)) {
+        return;
+      }
 
       if (result.status === 'connection-required') {
         setStatus('Connect and choose a text model in Nimi Center to run Publishing Copilot.', 'neutral');
@@ -607,8 +621,10 @@ export function mountHaloOverlayApp(
     } finally {
       if (activeAbort === controller) {
         activeAbort = null;
+        if (!destroyed) {
+          setRunning(false);
+        }
       }
-      setRunning(false);
     }
   };
 
@@ -672,9 +688,13 @@ export function mountHaloOverlayApp(
       activeAbort?.abort();
     },
     onAccountRevoked: () => {
-      activeAbort?.abort();
+      accountEpoch += 1;
+      const pending = activeAbort;
+      activeAbort = null;
+      pending?.abort();
       outputText = '';
       setStatus('');
+      setRunning(false);
       renderOutput();
     },
   });
@@ -688,12 +708,15 @@ export function mountHaloOverlayApp(
     getMode: () => activeMode,
     getOutputText: () => outputText,
     destroy: () => {
+      accountEpoch += 1;
       destroyed = true;
       if (bootPollTimer) {
         clearTimeout(bootPollTimer);
         bootPollTimer = null;
       }
-      activeAbort?.abort();
+      const pending = activeAbort;
+      activeAbort = null;
+      pending?.abort();
       iframe.removeEventListener('load', handleIframeLoad);
       window.removeEventListener('keydown', handleKeyDown);
       detachScopeLifecycle();

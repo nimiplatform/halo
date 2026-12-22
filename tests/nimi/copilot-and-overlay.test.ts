@@ -4,6 +4,7 @@ import {
   COPILOT_SLOT_ID,
 } from '../../src/nimi/copilot.js';
 import type { HaloPostView, HaloSiteSummaryView } from '../../src/nimi/halo-api.js';
+import { attachHaloScopeLifecycle } from '../../src/nimi/shell-bootstrap.js';
 import { mountHaloOverlayApp } from '../../src/overlay/app.js';
 
 function makeSampleSiteSummary(): HaloSiteSummaryView {
@@ -296,6 +297,173 @@ describe('Halo Publishing Copilot & floating overlay', () => {
     // Polling stopped immediately after fatal JAVA_21_REQUIRED response (no endless loop / hang).
     await new Promise((resolve) => setTimeout(resolve, 450));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    controller.destroy();
+  });
+
+  it('enforces App Shell 0.28.0 revocation, guest view=null, session-changed, and direct viewKey switch semantics', () => {
+    // 1. Late mount when snapshot.revoked === true immediately invokes onAccountRevoked
+    const revokedShell = Object.assign(new EventTarget(), {
+      snapshot: { revoked: true, view: null },
+    });
+    const onRevokedLate = vi.fn();
+    const detachRevoked = attachHaloScopeLifecycle(revokedShell, {
+      onAccountRevoked: onRevokedLate,
+    });
+    expect(onRevokedLate).toHaveBeenCalledTimes(1);
+    expect(onRevokedLate).toHaveBeenCalledWith(expect.objectContaining({ reason: 'revoked', retained: false }));
+    detachRevoked();
+
+    // 2. Guest mode (snapshot.view === null, revoked === false) is NEVER treated as revoked
+    const guestShell = Object.assign(new EventTarget(), {
+      snapshot: { revoked: false, view: null },
+    });
+    const onGuestRevoked = vi.fn();
+    const detachGuest = attachHaloScopeLifecycle(guestShell, {
+      onAccountRevoked: onGuestRevoked,
+    });
+    expect(onGuestRevoked).not.toHaveBeenCalled();
+    detachGuest();
+
+    // 3. Tracks stable viewKey from snapshot/detail (never ephemeral scope.viewKey),
+    //    preserves same-view transient disconnect, and detects direct viewKey switch + session-changed
+    const activeShell = Object.assign(new EventTarget(), {
+      snapshot: { revoked: false, view: { viewKey: 'view-a' } },
+    });
+    const events: string[] = [];
+    const detachActive = attachHaloScopeLifecycle(activeShell, {
+      onConnected: (detail) => events.push(`connected:${detail.viewKey ?? 'none'}`),
+      onTransientDisconnect: () => events.push('transient-disconnect'),
+      onAccountRevoked: (detail) => events.push(`revoked:${detail.reason ?? 'unknown'}`),
+    });
+
+    activeShell.dispatchEvent(
+      new CustomEvent('nimi:scope-change', {
+        detail: { scope: null, viewKey: 'view-a', retained: true, reason: 'transient-disconnect' },
+      }),
+    );
+    activeShell.dispatchEvent(
+      new CustomEvent('nimi:scope-change', {
+        detail: { scope: { viewKey: 'ephemeral-2' }, viewKey: 'view-a', retained: true, reason: 'connected' },
+      }),
+    );
+    activeShell.dispatchEvent(
+      new CustomEvent('nimi:scope-change', {
+        detail: { scope: {}, viewKey: 'view-b', retained: false, reason: 'connected' },
+      }),
+    );
+    activeShell.dispatchEvent(
+      new CustomEvent('nimi:scope-change', {
+        detail: { scope: null, viewKey: null, retained: false, reason: 'session-changed' },
+      }),
+    );
+
+    expect(events).toEqual([
+      'transient-disconnect',
+      'connected:view-a',
+      'revoked:session-changed',
+      'connected:view-b',
+      'revoked:session-changed',
+    ]);
+    detachActive();
+  });
+
+  it('blocks stale in-flight copilot stream write-back after mid-stream account switch or revocation', async () => {
+    const mount = document.createElement('div');
+    mount.id = 'app';
+    const shell = document.createElement('nimi-shell');
+    shell.setAttribute('app-id', 'io.github.nimiplatform.halo');
+    Object.defineProperty(shell, 'snapshot', {
+      configurable: true,
+      value: { revoked: false, view: { viewKey: 'view-a' } },
+    });
+    document.body.append(mount, shell);
+
+    const summary = makeSampleSiteSummary();
+    const posts = makeSamplePosts();
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/api/nimi-halo/site-snapshot')) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            isSetup: true,
+            authenticated: true,
+            authenticatedScope: 'console',
+            workDir: '/tmp/halo-work',
+            siteSummary: summary,
+            posts,
+            categories: summary.categories,
+            tags: summary.tags,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    let releaseSecondChunk: () => void = () => undefined;
+    const secondChunkGate = new Promise<void>((resolve) => {
+      releaseSecondChunk = resolve;
+    });
+
+    const requireRuntimeMock = vi.fn(async () => ({
+      ok: true as const,
+      scope: {
+        signal: new AbortController().signal,
+        client: {
+          ai: {
+            text: {
+              streamTurn: async () => ({
+                cancel: async () => undefined,
+                async *[Symbol.asyncIterator]() {
+                  yield { type: 'delta' as const, text: 'Account A private blog outline' };
+                  await secondChunkGate;
+                  yield { type: 'delta' as const, text: ' stale trailing token' };
+                  yield { type: 'completed' as const };
+                },
+              }),
+            },
+          },
+        },
+      },
+    }));
+
+    const controller = mountHaloOverlayApp(mount, {
+      skipIframeBoot: true,
+      fetchImpl: fetchMock,
+      requireRuntime: requireRuntimeMock as unknown as NonNullable<Parameters<typeof mountHaloOverlayApp>[1]>['requireRuntime'],
+    });
+
+    controller.openDrawer();
+    const promptInput = mount.querySelector<HTMLTextAreaElement>('[data-testid="nimi-halo-prompt"]')!;
+    promptInput.value = 'User authored draft prompt';
+    const runBtn = mount.querySelector<HTMLButtonElement>('[data-testid="nimi-halo-run-btn"]')!;
+    runBtn.click();
+
+    await vi.waitFor(() => {
+      expect(controller.getOutputText()).toBe('Account A private blog outline');
+    });
+
+    // Direct viewKey switch mid-stream aborts and wipes Account A's prose
+    shell.dispatchEvent(
+      new CustomEvent('nimi:scope-change', {
+        detail: { scope: {}, viewKey: 'view-b', retained: false, reason: 'connected' },
+      }),
+    );
+    expect(controller.getOutputText()).toBe('');
+
+    // Release aborted stream -> canceled result MUST NOT write Account A text back
+    releaseSecondChunk();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+
+    expect(controller.getOutputText()).toBe('');
+    expect(mount.querySelector('[data-testid="nimi-halo-output"]')?.textContent).not.toContain(
+      'Account A private blog outline',
+    );
+    expect(mount.querySelector('[data-testid="nimi-halo-status"]')?.textContent).toBe('');
+    // User's local prompt draft stays intact
+    expect(promptInput.value).toBe('User authored draft prompt');
 
     controller.destroy();
   });
