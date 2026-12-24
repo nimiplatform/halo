@@ -41,6 +41,6 @@ AI 发布助手按需调用您已连接的 Nimi Runtime `editor` 文本生成槽
 
 ## 帮助与上游项目
 
-- Halo Nimi 适配与问题反馈：https://github.com/nimiplatform/halo/issues
+- Halo Nimi 适配与问题反馈：[Nimi Issues](https://github.com/nimiplatform/nimi/issues)
 - 上游 Halo 开源项目（GPL-3.0 协议）：https://github.com/halo-dev/halo
 - Halo 官方文档与社区：https://docs.halo.run

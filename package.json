@@ -12,7 +12,7 @@
   "author": "Halo contributors (halo-dev/halo); Nimi adaptation contributors",
   "homepage": "https://github.com/nimiplatform/halo",
   "bugs": {
-    "url": "https://github.com/nimiplatform/halo/issues"
+    "url": "https://github.com/nimiplatform/nimi/issues"
   },
   "packageManager": "pnpm@10.34.9",
   "engines": {

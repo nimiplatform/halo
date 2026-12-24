@@ -41,6 +41,6 @@ When connected to Nimi Runtime, Halo passively provides the read-only local inte
 
 ## Help & Upstream Project
 
-- Halo Nimi adaptation & issue tracker: https://github.com/nimiplatform/halo/issues
+- [Nimi fork](https://github.com/nimiplatform/halo) · [Report an issue](https://github.com/nimiplatform/nimi/issues)
 - Upstream Halo project (GPL-3.0 License): https://github.com/halo-dev/halo
 - Halo documentation & community: https://docs.halo.run
